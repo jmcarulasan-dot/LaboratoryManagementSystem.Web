@@ -323,3 +323,13 @@ html, body, #app { min-height:100%; background:var(--lms-page); color:var(--lms-
   .figma-profile,.admin-role-chip { display:none!important; }
   .figma-topbar { gap:7px; padding:0 12px; }
 }
+
+/* Admin login theme — red canvas (#A50034/#B22234/#D50032), white card, #A50034 text, #F7C6C7 accents */
+.auth-shell .mud-button-filled-primary { background:#D50032!important; }
+.auth-shell .mud-button-filled-primary:hover { background:#A50034!important; }
+.auth-shell .mud-button-text-primary { color:#A50034!important; }
+.auth-shell .mud-input-control:focus-within .mud-input-outlined-border { border-color:#D50032!important; }
+.auth-shell .mud-text-secondary { color:#B22234!important; }
+.auth-shell .mud-icon-secondary { color:#A50034!important; }
+.auth-shell .mud-alert-outlined-info { color:#A50034!important; border-color:#F7C6C7!important; }
+.auth-shell .mud-alert-outlined-info .mud-icon-root { color:#A50034!important; }
