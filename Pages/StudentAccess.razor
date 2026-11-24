@@ -9,21 +9,19 @@
 
 <PageTitle>Student Lab Access</PageTitle>
 
-<div class="student-access-shell">
-    <MudPaper Class="student-access-card pa-6 pa-md-8" Elevation="3" Square="false">
-        <MudStack Spacing="2" AlignItems="AlignItems.Center" Class="mb-6">
-            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
-                <MudIcon Icon="@Icons.Material.Filled.Computer" Size="Size.Large" />
-            </MudAvatar>
-            <MudText Typo="Typo.h5" Align="Align.Center">Laboratory Access</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Align="Align.Center">
-                Sign in with your student account, choose an available computer, and enter your voucher.
-            </MudText>
-        </MudStack>
+<div class="lms-student-shell">
+    <MudPaper Class="lms-student-card" Elevation="0">
+        <div class="lms-student-header">
+            <div class="lms-student-logo">
+                <MudIcon Icon="@Icons.Material.Filled.Computer" Size="Size.Large" Color="Color.Error" />
+            </div>
+            <MudText Typo="Typo.h5" Class="lms-student-title">Software Laboratory Access</MudText>
+            <MudText Typo="Typo.body2" Class="lms-student-subtitle">Sign in with your student account, choose an available computer, and enter your voucher.</MudText>
+        </div>
 
         @if (!string.IsNullOrWhiteSpace(_message))
         {
-            <MudAlert Severity="@_messageSeverity" Variant="Variant.Outlined" Class="mb-4">@_message</MudAlert>
+            <MudAlert Severity="@_messageSeverity" Variant="Variant.Filled" Class="lms-student-alert">@_message</MudAlert>
         }
 
         @if (!_signedIn)
@@ -31,84 +29,86 @@
             @if (_challengeToken is null)
             {
                 <MudForm @ref="_loginForm">
-                    <MudStack Spacing="3">
+                    <MudStack Spacing="3" Class="lms-student-form">
                         @if (_registering)
                         {
-                            <MudTextField @bind-Value="_fullName" Label="Full name" Variant="Variant.Outlined" Required="true" RequiredError="Enter your first and last name." />
+                            <MudTextField @bind-Value="_fullName" Label="Full Name" Variant="Variant.Outlined" Required="true" RequiredError="Enter your first and last name." Class="lms-input" />
                         }
-                        <MudTextField @bind-Value="_studentNo" Label="Student number" Variant="Variant.Outlined" Required="true" RequiredError="Enter your student number." />
+                        <MudTextField @bind-Value="_studentNo" Label="Student Number" Variant="Variant.Outlined" Required="true" RequiredError="Enter your student number." Class="lms-input" />
                         @if (_registering)
                         {
-                            <MudTextField @bind-Value="_email" Label="Gmail address" Variant="Variant.Outlined" Required="true" RequiredError="Enter your Gmail address." />
+                            <MudTextField @bind-Value="_email" Label="Gmail Address" Variant="Variant.Outlined" Required="true" RequiredError="Enter your Gmail address." Class="lms-input" />
                             <MudGrid Spacing="2">
                                 <MudItem xs="6">
-                                    <MudSelect T="string" @bind-Value="_course" Label="Course" Variant="Variant.Outlined">
+                                    <MudSelect T="string" @bind-Value="_course" Label="Course" Variant="Variant.Outlined" Required="true" Class="lms-select">
                                         @foreach (var course in Courses) { <MudSelectItem Value="@course">@course</MudSelectItem> }
                                     </MudSelect>
                                 </MudItem>
                                 <MudItem xs="6">
-                                    <MudSelect T="string" @bind-Value="_year" Label="Year level" Variant="Variant.Outlined">
+                                    <MudSelect T="string" @bind-Value="_year" Label="Year Level" Variant="Variant.Outlined" Required="true" Class="lms-select">
                                         @foreach (var year in Years) { <MudSelectItem Value="@year">@year</MudSelectItem> }
                                     </MudSelect>
                                 </MudItem>
                             </MudGrid>
-                            <MudTextField @bind-Value="_section" Label="Section" Variant="Variant.Outlined" Required="true" RequiredError="Enter your section." />
+                            <MudTextField @bind-Value="_section" Label="Section" Variant="Variant.Outlined" Required="true" RequiredError="Enter your section." Class="lms-input" />
                         }
-                        <MudTextField @bind-Value="_password" Label="Password" InputType="InputType.Password" Variant="Variant.Outlined" Required="true" RequiredError="Enter your password." />
+                        <MudTextField @bind-Value="_password" Label="Password" InputType="InputType.Password" Variant="Variant.Outlined" Required="true" RequiredError="Enter your password." Class="lms-input" />
                         @if (_registering)
                         {
-                            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">An administrator must approve your registration before you can sign in. You will set up your authenticator QR code after approval.</MudAlert>
+                            <MudAlert Severity="Severity.Info" Variant="Variant.Filled" Class="lms-info-alert">
+                                An administrator must approve your registration before you can sign in. You will set up your authenticator QR code after approval.
+                            </MudAlert>
                         }
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
-                                   Disabled="_busy" OnClick="SubmitStudentFormAsync">
+                        <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Large" FullWidth="true"
+                                   Disabled="_busy" OnClick="SubmitStudentFormAsync" Class="lms-submit-btn">
                             @if (_busy) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" /> }
-                            @(_registering ? "Submit registration" : "Sign in")
+                            @(_registering ? "Submit Registration" : "Sign In")
                         </MudButton>
-                        <MudButton Variant="Variant.Text" FullWidth="true" Disabled="_busy" OnClick="ToggleRegistration">@(_registering ? "Back to sign in" : "New student? Register for approval")</MudButton>
+                        <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Disabled="_busy" OnClick="ToggleRegistration" Class="lms-toggle-btn">@(_registering ? "Back to Sign In" : "New Student? Register for Approval")</MudButton>
                     </MudStack>
                 </MudForm>
             }
             else
             {
-                <MudStack Spacing="3" Class="mfa-step">
+                <MudStack Spacing="3" Class="lms-student-form mfa-step">
                     @if (_requiresEnrollment)
                     {
-                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Filled" Class="lms-info-alert">
                             Open Google Authenticator or Microsoft Authenticator, tap the plus button, and scan this QR code. Then enter the current six-digit code below.
                         </MudAlert>
                         @if (!string.IsNullOrWhiteSpace(_authenticatorQrCode))
                         {
-                            <div class="mfa-qr-panel">
-                                <MudImage Src="@_authenticatorQrCode" Alt="Authenticator enrollment QR code" Class="mfa-qr-image" />
-                                <MudText Typo="Typo.caption" Class="muted">Scan with your authenticator app</MudText>
+                            <div class="lms-mfa-qr-panel">
+                                <MudImage Src="@_authenticatorQrCode" Alt="Authenticator enrollment QR code" Class="lms-mfa-qr-image" />
+                                <MudText Typo="Typo.caption" Class="lms-muted">Scan with your authenticator app</MudText>
                             </div>
                         }
                         else
                         {
-                            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">The API did not provide an enrollment QR code. Update and restart the API, then start sign-in again.</MudAlert>
+                            <MudAlert Severity="Severity.Error" Variant="Variant.Filled">The API did not provide an enrollment QR code. Update and restart the API, then start sign-in again.</MudAlert>
                         }
                     }
                     else
                     {
-                        <MudText Typo="Typo.body2">Open your authenticator app and enter its current code.</MudText>
+                        <MudText Typo="Typo.body2" Class="lms-muted">Open your authenticator app and enter its current code.</MudText>
                     }
-                    <MudTextField @bind-Value="_verificationCode" Label="Six-digit authenticator code" Variant="Variant.Outlined" Required="true" MaxLength="6" InputMode="InputMode.numeric" />
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" Disabled="_busy" OnClick="VerifyMfaAsync">
+                    <MudTextField @bind-Value="_verificationCode" Label="Six-Digit Authenticator Code" Variant="Variant.Outlined" Required="true" MaxLength="6" InputMode="InputMode.numeric" Class="lms-input" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Large" FullWidth="true" Disabled="_busy" OnClick="VerifyMfaAsync" Class="lms-submit-btn">
                         @if (_busy) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" /> }
-                        Verify and continue
+                        Verify and Continue
                     </MudButton>
-                    <MudButton Variant="Variant.Text" FullWidth="true" Disabled="_busy" OnClick="BackToStudentLogin">Back to sign in</MudButton>
+                    <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Disabled="_busy" OnClick="BackToStudentLogin" Class="lms-toggle-btn">Back to Sign In</MudButton>
                 </MudStack>
             }
         }
         else
         {
-            <MudStack Spacing="3">
-                <MudAlert Severity="Severity.Success" Variant="Variant.Text">
-                    Signed in as @_studentDisplay. Select a computer that is marked Available.
+            <MudStack Spacing="3" Class="lms-student-form">
+                <MudAlert Severity="Severity.Success" Variant="Variant.Filled" Class="lms-success-alert">
+                    Signed in as <strong>@_studentDisplay</strong>. Select a computer that is marked Available.
                 </MudAlert>
-                <MudSelect T="int" @bind-Value="_selectedPcId" Label="Available computer" Variant="Variant.Outlined"
-                           Required="true" RequiredError="Select an available computer." Disabled="_busy || _pcs.Count == 0">
+                <MudSelect T="int" @bind-Value="_selectedPcId" Label="Available Computer" Variant="Variant.Outlined"
+                           Required="true" RequiredError="Select an available computer." Disabled="_busy || _pcs.Count == 0" Class="lms-select">
                     @foreach (var pc in _pcs.Where(p => string.Equals(p.PCStatus, "Available", StringComparison.OrdinalIgnoreCase)))
                     {
                         <MudSelectItem T="int" Value="@pc.PCID">@pc.RoomName — @pc.PCName</MudSelectItem>
@@ -116,22 +116,22 @@
                 </MudSelect>
                 @if (_pcs.Count == 0)
                 {
-                    <MudText Color="Color.Warning" Typo="Typo.body2">No computers are currently available. Please ask the laboratory staff.</MudText>
+                    <MudText Color="Color.Warning" Typo="Typo.body2" Class="lms-warning-text">No computers are currently available. Please ask the laboratory staff.</MudText>
                 }
-                <MudTextField @bind-Value="_voucherCode" Label="Voucher code" Variant="Variant.Outlined"
-                              Required="true" RequiredError="Enter your voucher code." />
+                <MudTextField @bind-Value="_voucherCode" Label="Voucher Code" Variant="Variant.Outlined"
+                              Required="true" RequiredError="Enter your voucher code." Class="lms-input" />
                 <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" FullWidth="true"
                            Disabled="@(!CanTimeIn)"
-                           OnClick="TimeInAsync">
+                           OnClick="TimeInAsync" Class="lms-timein-btn">
                     @if (_busy) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" /> }
-                    Start laboratory session
+                    Start Laboratory Session
                 </MudButton>
-                <MudButton Variant="Variant.Outlined" Color="Color.Default" FullWidth="true" Disabled="_busy" OnClick="RefreshPCsAsync">
-                    Refresh computer availability
+                <MudButton Variant="Variant.Outlined" Color="Color.Default" FullWidth="true" Disabled="_busy" OnClick="RefreshPCsAsync" Class="lms-refresh-btn">
+                    Refresh Computer Availability
                 </MudButton>
-                <MudDivider Class="my-1" />
-                <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Disabled="_busy" OnClick="SignOutAsync">
-                    Sign out
+                <MudDivider Class="lms-divider" />
+                <MudButton Variant="Variant.Text" Color="Color.Error" FullWidth="true" Disabled="_busy" OnClick="SignOutAsync" Class="lms-signout-btn">
+                    Sign Out
                 </MudButton>
             </MudStack>
         }

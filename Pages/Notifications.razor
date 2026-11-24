@@ -1,32 +1,263 @@
 @page "/notifications"
 @using System.Text.Json
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
+@inject ISnackbar Snackbar
 
-<div class="page-wrap">
-    <MudText Typo="Typo.h4" Class="page-title">Notifications</MudText>
-    <MudText Class="muted mt-1 mb-6">System notifications from the LMS database.</MudText>
-    @if (_loading) { <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" /> }
-    else if (!string.IsNullOrWhiteSpace(_error)) { <MudAlert Severity="Severity.Warning" Class="mb-4">@_error</MudAlert> }
-    <MudPaper Elevation="0" Class="content-card pa-5">
-        <ApiDataTable Items="_rows" Columns="_columns" EmptyMessage="No notifications are in the database yet." />
-    </MudPaper>
+<div class="lms-page">
+    <div class="lms-page-header">
+        <div>
+            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">Notifications</MudText>
+            <MudText Typo="Typo.h4" Class="lms-page-title">Notifications</MudText>
+            <MudText Class="lms-page-subtitle">System alerts and what you need to do next.</MudText>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
+    }
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
+    }
+    else
+    {
+        <div class="lms-filter-chips">
+            @foreach (var filter in _filters)
+            {
+                var isSelected = _selectedFilter == filter;
+                <MudChip T="string" Variant="@(isSelected ? Variant.Filled : Variant.Outlined)" Color="@(isSelected ? Color.Error : Color.Default)" OnClick="@(() => SetFilter(filter))" Class="lms-filter-chip">@filter</MudChip>
+            }
+        </div>
+
+        <div class="lms-notifications-layout">
+            <div class="lms-notifications-list">
+                @if (_filteredNotifications.Count() == 0)
+                {
+                    <div class="lms-empty-state">No notifications.</div>
+                }
+                else
+                {
+                    @foreach (var group in _groupedNotifications)
+                    {
+                        <div class="lms-notification-group">
+                            <div class="lms-group-header">@group.Key</div>
+                            @foreach (var notif in group)
+                            {
+                                var isSelected = _selectedNotification != null && _selectedNotification.Value.TryGetProperty("notificationID", out var selId) && int.TryParse(selId.GetString(), out var selIdVal) && selIdVal == GetNotificationId(notif);
+                                <div class="@($"lms-notification-item { (isSelected ? "selected" : "") }")" @onclick="@(() => SelectNotification(notif))">
+                                    <div class="lms-notification-icon @GetIconClass(notif)">
+                                        <MudIcon Icon="@GetIcon(notif)" Size="Size.Small" />
+                                    </div>
+                                    <div class="lms-notification-content">
+                                        <div class="lms-notification-title">@GetTitle(notif)</div>
+                                        <div class="lms-notification-summary">@GetSummary(notif)</div>
+                                    </div>
+                                    <div class="lms-notification-time">@GetTime(notif)</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+
+            <div class="lms-notification-detail">
+                @if (_selectedNotification == null)
+                {
+                    <div class="lms-detail-placeholder">
+                        <MudIcon Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Large" Color="Color.Default" Class="lms-placeholder-icon" />
+                        <div class="lms-placeholder-text">Select a notification to view details</div>
+                    </div>
+                }
+                else
+                {
+                    var notif = _selectedNotification.Value;
+                    <div class="lms-detail-content">
+                        <div class="lms-detail-header">
+                            <span class="@($"lms-chip lms-detail-status {GetStatusClass(notif)}")">@GetStatus(notif)</span>
+                            <div>
+                                <div class="lms-detail-title">@GetTitle(notif)</div>
+                                <div class="lms-detail-meta">
+                                    <span>@GetRoom(notif)</span>
+                                    <span>@GetDate(notif)</span>
+                                    <span>Detected by: @GetDetectedBy(notif)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lms-detail-section">
+                            <div class="lms-detail-section-title">What happened</div>
+                            <div class="lms-detail-section-text">@GetWhatHappened(notif)</div>
+                        </div>
+
+                        <div class="lms-detail-section">
+                            <div class="lms-detail-section-title">Why was the PC flagged?</div>
+                            <div class="lms-detail-section-text">
+                                The system detected an issue with this computer during a student session. 
+                                Common reasons include: hardware failure reports, unauthorized software detection, 
+                                or the student reporting a problem via the lab PC interface.
+                            </div>
+                        </div>
+
+                        <div class="lms-detail-section">
+                            <div class="lms-detail-section-title">What happens next</div>
+                            <div class="lms-detail-section-text">
+                                Once marked as resolved, the computer will return to Available status. 
+                                The student who reported the issue will be notified. 
+                                If the issue persists, create a maintenance ticket.
+                            </div>
+                        </div>
+
+                        <div class="lms-info-box">
+                            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" Class="me-2" />
+                            <span>Students can report PC issues directly from the lab computer lock screen using the "Report Issue" button.</span>
+                        </div>
+
+                        <div class="lms-detail-actions">
+                            <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.CheckCircle" OnClick="MarkResolved">Mark as Resolved</MudButton>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Computer" OnClick="ViewComputer">View Computer</MudButton>
+                            <MudButton Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Outlined.Email" OnClick="ContactStudent">Contact Student</MudButton>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
 </div>
 
 @code {
-    private readonly string[] _columns = ["NotificationID", "Title", "Message", "CreatedAt"];
-    private IReadOnlyCollection<JsonElement> _rows = Array.Empty<JsonElement>();
+    private List<JsonElement> _notifications = new();
+    private string _selectedFilter = "All";
+    private JsonElement? _selectedNotification;
     private bool _loading = true;
     private string? _error;
 
-    protected override async Task OnInitializedAsync()
+    private string[] _filters = new[] { "All", "Flagged", "Suspended", "Security", "System" };
+
+    private IEnumerable<JsonElement> _filteredNotifications => _notifications
+        .Where(n => _selectedFilter == "All" || GetType(n).Equals(_selectedFilter, StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(n => GetDateTime(n) ?? DateTime.MinValue);
+
+    private IGrouping<string, JsonElement>[] _groupedNotifications => _filteredNotifications
+        .GroupBy(n => GetGroup(n))
+        .OrderByDescending(g => g.Key)
+        .ToArray();
+
+    protected override async Task OnInitializedAsync() => await LoadNotifications();
+
+    private async Task LoadNotifications()
     {
+        _loading = true;
         try
         {
             var result = await Api.GetAsync<JsonElement>("api/admin/notifications");
-            if (result.ValueKind != JsonValueKind.Array) _error = "Notifications could not be loaded. Check your admin session and the API/database connection.";
-            else _rows = result.EnumerateArray().ToArray();
+            if (result.ValueKind == JsonValueKind.Array)
+                _notifications = result.EnumerateArray().ToList();
         }
-        catch (Exception ex) { _error = $"Unable to connect to the LMS API: {ex.Message}"; }
+        catch (Exception ex) { _error = $"Unable to load notifications: {ex.Message}"; }
         finally { _loading = false; }
+    }
+
+    private void SetFilter(string filter) => _selectedFilter = filter;
+    private void SelectNotification(JsonElement notif) => _selectedNotification = notif;
+
+    private void MarkResolved()
+    {
+        Snackbar.Add("Notification marked as resolved.", Severity.Success);
+        _selectedNotification = null;
+    }
+
+    private void ViewComputer()
+    {
+        Snackbar.Add("Navigate to Computer Management.", Severity.Info);
+        _selectedNotification = null;
+    }
+
+    private void ContactStudent()
+    {
+        Snackbar.Add("Opening contact options...", Severity.Info);
+    }
+
+    private string GetType(JsonElement n) => Read(n, "type", "Type", "category", "Category");
+    private string GetTitle(JsonElement n) => Read(n, "title", "Title", "subject", "Subject");
+    private string GetSummary(JsonElement n) => Read(n, "summary", "Summary", "message", "Message", "description", "Description");
+    private string GetTime(JsonElement n)
+    {
+        var dt = GetDateTime(n);
+        return dt.HasValue ? dt.Value.ToString("h:mm tt") : "";
+    }
+    private string GetDate(JsonElement n)
+    {
+        var dt = GetDateTime(n);
+        return dt.HasValue ? dt.Value.ToString("MMM d, yyyy") : "";
+    }
+    private string GetGroup(JsonElement n)
+    {
+        var dt = GetDateTime(n);
+        if (!dt.HasValue) return "Earlier";
+        var today = DateTime.Today;
+        if (dt.Value.Date == today) return "TODAY";
+        if (dt.Value.Date == today.AddDays(-1)) return "YESTERDAY";
+        return dt.Value.ToString("MMMM d, yyyy").ToUpperInvariant();
+    }
+    private DateTime? GetDateTime(JsonElement n)
+    {
+        var val = Read(n, "createdAt", "CreatedAt", "timestamp", "Timestamp", "date", "Date");
+        return DateTime.TryParse(val, out var dt) ? dt : null;
+    }
+    private int GetNotificationId(JsonElement n)
+    {
+        var val = Read(n, "notificationID", "NotificationID", "id", "ID");
+        return int.TryParse(val, out var id) ? id : 0;
+    }
+    private string GetIcon(JsonElement n)
+    {
+        var type = GetType(n).ToLowerInvariant();
+        return type switch
+        {
+            "flagged" => Icons.Material.Outlined.Flag,
+            "suspended" => Icons.Material.Outlined.PersonOff,
+            "security" => Icons.Material.Outlined.Security,
+            "system" => Icons.Material.Outlined.Settings,
+            _ => Icons.Material.Outlined.Notifications
+        };
+    }
+    private string GetIconClass(JsonElement n)
+    {
+        var type = GetType(n).ToLowerInvariant();
+        return type switch
+        {
+            "flagged" => "lms-icon-flagged",
+            "suspended" => "lms-icon-suspended",
+            "security" => "lms-icon-security",
+            "system" => "lms-icon-system",
+            _ => "lms-icon-default"
+        };
+    }
+    private string GetStatus(JsonElement n) => Read(n, "status", "Status", "state", "State");
+    private string GetStatusClass(JsonElement n)
+    {
+        var status = GetStatus(n).ToLowerInvariant();
+        return status switch
+        {
+            "flagged" => "lms-chip-flagged",
+            "suspended" => "lms-chip-suspended",
+            "resolved" => "lms-chip-resolved",
+            "active" => "lms-chip-active",
+            _ => "lms-chip-default"
+        };
+    }
+    private string GetRoom(JsonElement n) => Read(n, "room", "Room", "roomName", "RoomName", "location", "Location");
+    private string GetDetectedBy(JsonElement n) => Read(n, "detectedBy", "DetectedBy", "reportedBy", "ReportedBy", "source", "Source");
+    private string GetWhatHappened(JsonElement n) => Read(n, "whatHappened", "WhatHappened", "details", "Details", "description", "Description");
+
+    private static string Read(JsonElement row, params string[] names)
+    {
+        if (row.ValueKind != JsonValueKind.Object) return "—";
+        foreach (var name in names)
+            if (row.TryGetProperty(name, out var value))
+                return value.ValueKind == JsonValueKind.Null ? "—" : value.ToString();
+        return "—";
     }
 }

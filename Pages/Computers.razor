@@ -1,0 +1,259 @@
+@page "/computers"
+@using System.Text.Json
+@inject LaboratoryManagementSystem.Web.Services.ApiClient Api
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@inject IDialogService DialogService
+
+<div class="lms-page">
+    <div class="lms-page-header">
+        <div>
+            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">Computer Management</MudText>
+            <MudText Typo="Typo.h4" Class="lms-page-title">Computer Management</MudText>
+            <MudText Class="lms-page-subtitle">Manage laboratory computers and their SLAB rooms.</MudText>
+        </div>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="OpenAddPcDialog">+ Add New Computer</MudButton>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
+    }
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
+    }
+    else
+    {
+        <MudPaper Class="lms-content-card" Elevation="0">
+            <div class="lms-filter-row lms-room-chips">
+                @foreach (var room in _roomFilters)
+                {
+                    var isSelected = _selectedRoomFilter == room;
+                    <MudChip T="string" Variant="@(isSelected ? Variant.Filled : Variant.Outlined)" Color="@(isSelected ? Color.Error : Color.Default)" OnClick="@(() => SetRoomFilter(room))" Class="lms-room-chip">@room</MudChip>
+                }
+            </div>
+
+            <div class="lms-filter-row">
+                <MudTextField @bind-Value=_search Placeholder="Search PC number..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-search-field" />
+                <MudSelect T="string" @bind-Value=_statusFilter Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
+                    <MudSelectItem Value="@("")">All</MudSelectItem>
+                    <MudSelectItem Value="@("Available")">Available</MudSelectItem>
+                    <MudSelectItem Value="@("In Use")">In Use</MudSelectItem>
+                    <MudSelectItem Value="@("Under Maintenance")">Under Maintenance</MudSelectItem>
+                    <MudSelectItem Value="@("Flagged")">Flagged</MudSelectItem>
+                </MudSelect>
+            </div>
+
+            @if (_filteredPCs.Count() == 0)
+            {
+                <div class="lms-empty-state">No computers found.</div>
+            }
+            else
+            {
+                <MudTable Items="_pagedPCs" Dense="true" Hover="true" Elevation="0" Class="lms-table">
+                    <HeaderContent>
+                        <MudTh>PC NUMBER</MudTh>
+                        <MudTh>CATEGORY (SLAB ROOMS)</MudTh>
+                        <MudTh>STATUS</MudTh>
+                        <MudTh>CURRENT USER</MudTh>
+                        <MudTh>LAST USED</MudTh>
+                        <MudTh>ACTIONS</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd><strong>@GetPCName(context)</strong></MudTd>
+                        <MudTd>@GetRoomName(context)</MudTd>
+                        <MudTd>@GetStatusChip(context)</MudTd>
+                        <MudTd>@GetCurrentUser(context)</MudTd>
+                        <MudTd>@GetLastUsed(context)</MudTd>
+                        <MudTd>
+                            <div class="lms-actions-cell">
+                                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="lms-action-link" OnClick="@(() => OpenEditPcDialog(context))">Edit</MudButton>
+                                <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" Class="lms-action-link" OnClick="@(() => DeletePC(context))">Delete</MudButton>
+                            </div>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+                <div class="lms-pagination">
+                    <MudText Typo="Typo.caption" Class="lms-pagination-info">Showing @(_pcPageStart + 1)-@(_pcPageEnd) of @(_filteredPCs.Count()) computers</MudText>
+                    <MudPagination TotalItems="_filteredPCs.Count()" PageSize="@_pcPageSize" @bind-CurrentPage="@_pcPage" ShowFirstLast="false" ShowPrevNext="true" Class="lms-pagination-control" />
+                </div>
+            }
+        </MudPaper>
+    }
+</div>
+
+@code {
+    private List<JsonElement> _rooms = new();
+    private List<JsonElement> _pcs = new();
+    private List<string> _roomFilters = new() { "All" };
+    private string _selectedRoomFilter = "All";
+    private string _search = "";
+    private string _statusFilter = "";
+    private int _pcPage = 1;
+    private int _pcPageSize = 7;
+    private bool _loading = true;
+    private string? _error;
+
+    private IEnumerable<JsonElement> _filteredPCs => _pcs
+        .Where(p => _selectedRoomFilter == "All" || GetRoomName(p).Equals(_selectedRoomFilter, StringComparison.OrdinalIgnoreCase))
+        .Where(p => string.IsNullOrWhiteSpace(_search) || GetPCName(p).Contains(_search, StringComparison.OrdinalIgnoreCase))
+        .Where(p => string.IsNullOrWhiteSpace(_statusFilter) || GetStatus(p).Equals(_statusFilter, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<JsonElement> _pagedPCs => _filteredPCs.Skip((_pcPage - 1) * _pcPageSize).Take(_pcPageSize);
+    private int _pcPageStart => (_pcPage - 1) * _pcPageSize;
+    private int _pcPageEnd => Math.Min(_pcPage * _pcPageSize, _filteredPCs.Count());
+
+    protected override async Task OnInitializedAsync() => await LoadData();
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var roomsTask = Api.GetAsync<JsonElement>("api/rooms");
+            var pcsTask = Api.GetAsync<JsonElement>("api/pcs");
+            await Task.WhenAll(roomsTask, pcsTask);
+
+            var rooms = await roomsTask;
+            var pcs = await pcsTask;
+
+            if (rooms.ValueKind == JsonValueKind.Array)
+            {
+                _rooms = rooms.EnumerateArray().ToList();
+                _roomFilters = new List<string> { "All" };
+                _roomFilters.AddRange(_rooms.Select(r => Read(r, "roomName", "RoomName")).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
+            }
+
+            if (pcs.ValueKind == JsonValueKind.Array)
+                _pcs = pcs.EnumerateArray().ToList();
+        }
+        catch (Exception ex) { _error = $"Unable to load data: {ex.Message}"; }
+        finally { _loading = false; }
+    }
+
+    private void SetRoomFilter(string room) => _selectedRoomFilter = room;
+
+    // Dialogs
+    private bool _addPcDialogOpen;
+    private bool _editPcDialogOpen;
+    private JsonElement? _editingPC;
+    private int _newPCRoomId;
+    private string _newPCName = "";
+    private string _newPCStatus = "Available";
+    private bool _pcSaving;
+
+    private void OpenAddPcDialog()
+    {
+        _addPcDialogOpen = true;
+        _newPCRoomId = _rooms.Count > 0 ? ReadInt(_rooms[0], "roomID", "RoomID") : 0;
+        _newPCName = "";
+        _newPCStatus = "Available";
+    }
+
+    private void OpenEditPcDialog(JsonElement pc)
+    {
+        _editPcDialogOpen = true;
+        _editingPC = pc;
+        _newPCRoomId = ReadInt(pc, "roomID", "RoomID");
+        _newPCName = Read(pc, "pcName", "PCName");
+        _newPCStatus = GetStatus(pc);
+    }
+
+    private void ClosePcDialogs()
+    {
+        _addPcDialogOpen = false;
+        _editPcDialogOpen = false;
+        _editingPC = null;
+    }
+
+    private async Task SavePC()
+    {
+        if (_newPCRoomId <= 0 || string.IsNullOrWhiteSpace(_newPCName)) { Snackbar.Add("Complete all fields.", Severity.Warning); return; }
+        _pcSaving = true;
+        try
+        {
+            if (_editPcDialogOpen && _editingPC.HasValue)
+            {
+                var id = ReadInt(_editingPC.Value, "pcID", "PCID");
+                if (id > 0)
+                {
+                    var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/pcs/{id}", new { roomID = _newPCRoomId, pcName = _newPCName.Trim(), pcStatus = _newPCStatus, isActive = true });
+                    Snackbar.Add(ok ? "Computer updated." : "Update failed.", ok ? Severity.Success : Severity.Error);
+                }
+            }
+            else
+            {
+                var ok = await Api.SendSuccessAsync(HttpMethod.Post, "api/pcs", new { roomID = _newPCRoomId, pcName = _newPCName.Trim(), pcStatus = _newPCStatus, isActive = true });
+                Snackbar.Add(ok ? "Computer added." : "Add failed.", ok ? Severity.Success : Severity.Error);
+            }
+            ClosePcDialogs();
+            await LoadData();
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+        finally { _pcSaving = false; }
+    }
+
+    private async Task DeletePC(JsonElement pc)
+    {
+        var id = ReadInt(pc, "pcID", "PCID");
+        var name = GetPCName(pc);
+        if (id <= 0 || !await JS.InvokeAsync<bool>("confirm", "Delete computer " + name + "? Related lab records may prevent deletion.")) return;
+        try
+        {
+            using var response = await Api.SendAsync(HttpMethod.Delete, "api/pcs/" + id);
+            if (response.IsSuccessStatusCode) { Snackbar.Add("Computer deleted.", Severity.Success); await LoadData(); }
+            else Snackbar.Add("Computer could not be deleted.", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add("Delete failed: " + ex.Message, Severity.Error); }
+    }
+
+    // Helpers
+    private string GetPCName(JsonElement row) => Read(row, "pcName", "PCName");
+    private string GetRoomName(JsonElement row) => Read(row, "roomName", "RoomName");
+    private string GetStatus(JsonElement row)
+    {
+        var status = Read(row, "pcStatus", "PCStatus", "status", "Status");
+        return string.IsNullOrWhiteSpace(status) || status == "—" ? "Available" : status;
+    }
+    private string GetStatusChip(JsonElement row)
+    {
+        var status = GetStatus(row);
+        return status switch
+        {
+            "Available" => "<span class=\"lms-chip lms-chip-available\">Available</span>",
+            "In Use" => "<span class=\"lms-chip lms-chip-inuse\">In Use</span>",
+            "Under Maintenance" => "<span class=\"lms-chip lms-chip-maintenance\">Under Maintenance</span>",
+            "Maintenance" => "<span class=\"lms-chip lms-chip-maintenance\">Under Maintenance</span>",
+            "Flagged" => "<span class=\"lms-chip lms-chip-flagged\">Flagged</span>",
+            _ => $"<span class=\"lms-chip lms-chip-default\">{status}</span>"
+        };
+    }
+    private string GetCurrentUser(JsonElement row)
+    {
+        var studentNo = Read(row, "currentStudentNo", "CurrentStudentNo", "studentNo", "StudentNo");
+        var studentName = Read(row, "currentStudentName", "CurrentStudentName", "studentName", "StudentName");
+        if (!string.IsNullOrWhiteSpace(studentNo) && studentNo != "—") return studentNo;
+        if (!string.IsNullOrWhiteSpace(studentName) && studentName != "—") return studentName;
+        return "—";
+    }
+    private string GetLastUsed(JsonElement row)
+    {
+        var val = Read(row, "lastUsed", "LastUsed", "lastSession", "LastSession", "updatedAt", "UpdatedAt");
+        if (string.IsNullOrWhiteSpace(val) || val == "—") return "Never";
+        if (DateTime.TryParse(val, out var dt)) return dt.ToString("MMM d, yyyy");
+        return val;
+    }
+
+    private static int ReadInt(JsonElement row, params string[] keys) => int.TryParse(Read(row, keys), out var value) ? value : 0;
+    private static string Read(JsonElement row, params string[] names)
+    {
+        if (row.ValueKind != JsonValueKind.Object) return "—";
+        foreach (var name in names)
+            if (row.TryGetProperty(name, out var value))
+                return value.ValueKind == JsonValueKind.Null ? "—" : value.ToString();
+        return "—";
+    }
+}

@@ -1,52 +1,345 @@
 @page "/reports"
 @using System.Text.Json
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
+@inject ISnackbar Snackbar
 
-<div class="page-wrap">
-    <MudText Typo="Typo.h4" Class="page-title">Reports</MudText>
-    <MudText Class="muted mt-1 mb-6">Attendance, computer usage, and voucher activity from the LMS database.</MudText>
-    @if (_loading) { <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" /> }
-    else if (!string.IsNullOrWhiteSpace(_error)) { <MudAlert Severity="Severity.Warning" Class="mb-4">@_error</MudAlert> }
-    <MudCard Class="content-card pa-5 mb-5" Elevation="0">
-        <MudText Typo="Typo.h6" Class="mb-4">Attendance</MudText>
-        <ApiDataTable Items="_attendance" Columns="_sessionColumns" EmptyMessage="No attendance records are in the database yet." />
-    </MudCard>
-    <MudCard Class="content-card pa-5 mb-5" Elevation="0">
-        <MudText Typo="Typo.h6" Class="mb-4">Computer usage</MudText>
-        <ApiDataTable Items="_usage" Columns="_sessionColumns" EmptyMessage="No computer usage records are in the database yet." />
-    </MudCard>
-    <MudCard Class="content-card pa-5" Elevation="0">
-        <MudText Typo="Typo.h6" Class="mb-4">Voucher activity</MudText>
-        <ApiDataTable Items="_vouchers" Columns="_voucherColumns" EmptyMessage="No voucher records are in the database yet." />
-    </MudCard>
+<div class="lms-page">
+    <div class="lms-page-header">
+        <div>
+            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">Reports</MudText>
+            <MudText Typo="Typo.h4" Class="lms-page-title">Reports</MudText>
+            <MudText Class="lms-page-subtitle">Laboratory usage and detailed reports.</MudText>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
+    }
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
+    }
+    else
+    {
+        <MudGrid Spacing="3" Class="lms-reports-grid">
+            <MudItem xs="12" lg="8">
+                <MudPaper Class="lms-content-card" Elevation="0">
+                    <div class="lms-card-header">
+                        <div>
+                            <MudText Typo="Typo.h6" Class="lms-card-title">Lab Usage This Month</MudText>
+                            <MudText Typo="Typo.body2" Class="lms-card-subtitle">Weekly usage hours</MudText>
+                        </div>
+                    </div>
+                    <div class="lms-chart-controls">
+                        <MudSelect T="int" @bind-Value=_chartYear Label="Year" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
+                            @for (var y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
+                            {
+                                <MudSelectItem Value="@y">@y</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSelect T="int" @bind-Value=_chartMonth Label="Month" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
+                            @for (var m = 1; m <= 12; m++)
+                            {
+                                <MudSelectItem Value="@m">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudSelect T="string" @bind-Value=_chartWeek Label="Week" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
+                            <MudSelectItem Value="@("")">All Weeks</MudSelectItem>
+                            <MudSelectItem Value="@("1")">Week 1</MudSelectItem>
+                            <MudSelectItem Value="@("2")">Week 2</MudSelectItem>
+                            <MudSelectItem Value="@("3")">Week 3</MudSelectItem>
+                            <MudSelectItem Value="@("4")">Week 4</MudSelectItem>
+                            <MudSelectItem Value="@("5")">Week 5</MudSelectItem>
+                        </MudSelect>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="lms-apply-btn" OnClick="LoadChartData">Apply</MudButton>
+                    </div>
+                    <MudChart Type="ChartType.Bar" ChartOptions="_chartOptions" Series="_chartSeries" Height="300px" Class="lms-chart" />
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" lg="4">
+                <MudPaper Class="lms-content-card" Elevation="0">
+                    <div class="lms-card-header">
+                        <div>
+                            <MudText Typo="Typo.h6" Class="lms-card-title">Generate Report</MudText>
+                            <MudText Typo="Typo.body2" Class="lms-card-subtitle">Create detailed reports</MudText>
+                        </div>
+                    </div>
+                    <div class="lms-report-switcher">
+                        @foreach (var report in _reportTypes)
+                        {
+                            var isSelected = _selectedReport == report.Key;
+                            <MudButton Variant="@(isSelected ? Variant.Filled : Variant.Outlined)" Color="@(isSelected ? Color.Error : Color.Default)" FullWidth="true" Class="lms-report-btn" OnClick="@(() => SelectReport(report.Key))">
+                                @report.Value
+                            </MudButton>
+                        }
+                    </div>
+                    <div class="lms-date-pickers">
+                        <MudDatePicker @bind-Date="_fromDate" Label="From" Variant="Variant.Outlined" Margin="Margin.Dense" PickerVariant="PickerVariant.Static" Class="lms-date-picker" />
+                        <MudDatePicker @bind-Date="_toDate" Label="To" Variant="Variant.Outlined" Margin="Margin.Dense" PickerVariant="PickerVariant.Static" Class="lms-date-picker" />
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="lms-generate-btn" OnClick="GenerateReport">Generate</MudButton>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <MudPaper Class="lms-content-card" Elevation="0">
+            <div class="lms-card-header">
+                <div>
+                    <MudText Typo="Typo.h6" Class="lms-card-title">@GetSelectedReportTitle()</MudText>
+                    <MudText Typo="Typo.body2" Class="lms-card-subtitle">@_reportRows.Count record(s)</MudText>
+                </div>
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Class="lms-export-link" OnClick="ExportReport">
+                    <MudIcon Icon="@Icons.Material.Outlined.PictureAsPdf" Size="Size.Small" Class="me-1" /> Export PDF
+                </MudButton>
+            </div>
+            @if (_reportLoading)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
+            }
+            else if (_reportRows.Count == 0)
+            {
+                <div class="lms-empty-state">Generate a report to view data.</div>
+            }
+            else
+            {
+                <MudTable Items="_reportRows" Dense="true" Hover="true" Elevation="0" Class="lms-table lms-report-table">
+                    <HeaderContent>
+                        @foreach (var col in _reportColumns)
+                        {
+                            <MudTh>@col</MudTh>
+                        }
+                    </HeaderContent>
+                    <RowTemplate>
+                        @foreach (var col in _reportColumns)
+                        {
+                            <MudTd>@GetReportValue(context, col)</MudTd>
+                        }
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudPaper>
+    }
 </div>
 
 @code {
-    private readonly string[] _sessionColumns = ["SessionID", "StudentNo", "StudentName", "RoomName", "PCName", "TimeIn", "TimeOut", "DurationMinutes"];
-    private readonly string[] _voucherColumns = ["VoucherCode", "StudentNo", "StudentName", "Status", "CreatedAt", "ExpiresAt", "UsedAt"];
-    private IReadOnlyCollection<JsonElement> _attendance = Array.Empty<JsonElement>();
-    private IReadOnlyCollection<JsonElement> _usage = Array.Empty<JsonElement>();
-    private IReadOnlyCollection<JsonElement> _vouchers = Array.Empty<JsonElement>();
+    private List<JsonElement> _attendance = new();
+    private List<JsonElement> _usage = new();
+    private List<JsonElement> _vouchers = new();
+    private List<JsonElement> _reportRows = new();
+    private string[] _reportColumns = Array.Empty<string>();
     private bool _loading = true;
+    private bool _reportLoading;
     private string? _error;
+    private int _chartYear = DateTime.Now.Year;
+    private int _chartMonth = DateTime.Now.Month;
+    private string _chartWeek = "";
+    private DateTime? _fromDate = DateTime.Now.AddDays(-30);
+    private DateTime? _toDate = DateTime.Now;
+private string _selectedReport = "attendance";
+
+    private Dictionary<string, string> _reportTypes = new()
+    {
+        { "attendance", "Attendance Report" },
+        { "usage", "Usage Report" },
+        { "vouchers", "Voucher Report" }
+    };
+
+    private ChartOptions _chartOptions = new ChartOptions();
+    private List<ChartSeries> _chartSeries = new();
 
     protected override async Task OnInitializedAsync()
     {
+        await Task.WhenAll(LoadReports(), LoadChartData());
+    }
+
+    private async Task LoadReports()
+    {
+        _loading = true;
         try
         {
-            var attendance = await Api.GetAsync<JsonElement>("api/admin/reports/attendance");
+            var attendanceTask = Api.GetAsync<JsonElement>("api/admin/reports/attendance");
+            var usageTask = Api.GetAsync<JsonElement>("api/admin/reports/usage");
+            var vouchersTask = Api.GetAsync<JsonElement>("api/admin/reports/vouchers");
+
+            await Task.WhenAll(attendanceTask, usageTask, vouchersTask);
+
+            var attendance = await attendanceTask;
+            var usage = await usageTask;
+            var vouchers = await vouchersTask;
+
+            if (attendance.ValueKind == JsonValueKind.Array) _attendance = attendance.EnumerateArray().ToList();
+            if (usage.ValueKind == JsonValueKind.Array) _usage = usage.EnumerateArray().ToList();
+            if (vouchers.ValueKind == JsonValueKind.Array) _vouchers = vouchers.EnumerateArray().ToList();
+        }
+        catch (Exception ex) { _error = $"Unable to load reports: {ex.Message}"; }
+        finally { _loading = false; }
+    }
+
+    private async Task LoadChartData()
+    {
+        try
+        {
             var usage = await Api.GetAsync<JsonElement>("api/admin/reports/usage");
-            var vouchers = await Api.GetAsync<JsonElement>("api/admin/reports/vouchers");
-            if (attendance.ValueKind != JsonValueKind.Array || usage.ValueKind != JsonValueKind.Array || vouchers.ValueKind != JsonValueKind.Array)
-                _error = "Reports could not be loaded. Check your admin session and the API/database connection.";
-            else
+            if (usage.ValueKind != JsonValueKind.Array) { _chartSeries = new(); return; }
+
+            var data = usage.EnumerateArray()
+                .Where(u => FilterByChartDate(u))
+                .GroupBy(u => GetWeekOfMonth(GetDateTime(u)))
+                .Select(g => new { Week = g.Key, Hours = g.Sum(u => GetDurationMinutes(u) / 60.0) })
+                .OrderBy(x => x.Week)
+                .ToList();
+
+            var labels = data.Select(d => $"Week {d.Week}").ToArray();
+            var values = data.Select(d => d.Hours).ToArray();
+
+            _chartSeries = new List<ChartSeries>
             {
-                _attendance = attendance.EnumerateArray().ToArray();
-                _usage = usage.EnumerateArray().ToArray();
-                _vouchers = vouchers.EnumerateArray().ToArray();
+                new ChartSeries
+                {
+                    Name = "Hours",
+                    Data = values
+                }
+            };
+
+            StateHasChanged();
+        }
+        catch { _chartSeries = new(); }
+    }
+
+    private bool FilterByChartDate(JsonElement u)
+    {
+        var dt = GetDateTime(u);
+        if (!dt.HasValue) return false;
+        if (dt.Value.Year != _chartYear || dt.Value.Month != _chartMonth) return false;
+        if (!string.IsNullOrWhiteSpace(_chartWeek) && int.TryParse(_chartWeek, out var w))
+        {
+            var weekOfMonth = GetWeekOfMonth(dt);
+            return weekOfMonth == w;
+        }
+        return true;
+    }
+
+    private int GetWeekOfMonth(DateTime? dt)
+    {
+        if (!dt.HasValue) return 1;
+        var firstDay = new DateTime(dt.Value.Year, dt.Value.Month, 1);
+        var offset = (int)firstDay.DayOfWeek;
+        return (dt.Value.Day + offset - 1) / 7 + 1;
+    }
+
+    private DateTime? GetDateTime(JsonElement u)
+    {
+        var val = Read(u, "timeIn", "TimeIn", "createdAt", "CreatedAt", "date", "Date");
+        return DateTime.TryParse(val, out var dt) ? dt : null;
+    }
+
+    private int GetDurationMinutes(JsonElement u)
+    {
+        var val = Read(u, "durationMinutes", "DurationMinutes", "duration", "Duration");
+        return int.TryParse(val, out var m) ? m : 0;
+    }
+
+    private void SelectReport(string report)
+    {
+        _selectedReport = report;
+        _reportRows = new();
+        _reportColumns = Array.Empty<string>();
+    }
+
+    private async Task GenerateReport()
+    {
+        _reportLoading = true;
+        try
+        {
+            switch (_selectedReport)
+            {
+                case "attendance":
+                    _reportRows = FilterReport(_attendance).ToList();
+                    _reportColumns = new[] { "DATE", "STUDENT NO.", "NAME", "SLAB ROOM", "PC NO.", "TIME IN", "TIME OUT" };
+                    break;
+                case "usage":
+                    _reportRows = FilterReport(_usage).ToList();
+                    _reportColumns = new[] { "DATE", "STUDENT NO.", "NAME", "SLAB ROOM", "PC NO.", "TIME IN", "TIME OUT", "DURATION (MIN)" };
+                    break;
+                case "vouchers":
+                    _reportRows = FilterReport(_vouchers).ToList();
+                    _reportColumns = new[] { "VOUCHER CODE", "STUDENT NO.", "NAME", "STATUS", "CREATED", "EXPIRES", "USED" };
+                    break;
             }
         }
-        catch (Exception ex) { _error = $"Unable to connect to the LMS API: {ex.Message}"; }
-        finally { _loading = false; }
+        catch (Exception ex) { Snackbar.Add($"Error generating report: {ex.Message}", Severity.Error); }
+        finally { _reportLoading = false; }
+    }
+
+    private IEnumerable<JsonElement> FilterReport(List<JsonElement> data)
+    {
+        return data.Where(r =>
+        {
+            var dt = GetReportDate(r);
+            if (!dt.HasValue) return true;
+            var from = _fromDate ?? DateTime.MinValue;
+            var to = _toDate ?? DateTime.MaxValue;
+            return dt.Value.Date >= from.Date && dt.Value.Date <= to.Date;
+        });
+    }
+
+    private DateTime? GetReportDate(JsonElement r)
+    {
+        var val = Read(r, "timeIn", "TimeIn", "createdAt", "CreatedAt", "date", "Date", "TimeIn");
+        return DateTime.TryParse(val, out var dt) ? dt : null;
+    }
+
+    private string GetSelectedReportTitle() => _reportTypes.GetValueOrDefault(_selectedReport, "Report");
+
+    private string GetReportValue(JsonElement row, string col)
+    {
+        var key = col.ToLowerInvariant().Replace(" ", "").Replace(".", "").Replace("(", "").Replace(")", "").Replace("#", "");
+        return key switch
+        {
+            "date" => FormatDate(Read(row, "timeIn", "TimeIn", "createdAt", "CreatedAt", "date", "Date")),
+            "studentno" => Read(row, "studentNo", "StudentNo"),
+            "name" => Read(row, "studentName", "StudentName", "fullName", "FullName"),
+            "slabroom" => Read(row, "roomName", "RoomName"),
+            "pcno" => Read(row, "pcName", "PCName"),
+            "timein" => FormatTime(Read(row, "timeIn", "TimeIn")),
+            "timeout" => FormatTime(Read(row, "timeOut", "TimeOut")),
+            "durationmin" => Read(row, "durationMinutes", "DurationMinutes"),
+            "vouchercode" => Read(row, "voucherCode", "VoucherCode"),
+            "status" => Read(row, "status", "Status"),
+            "created" => FormatDate(Read(row, "createdAt", "CreatedAt")),
+            "expires" => FormatDate(Read(row, "expiresAt", "ExpiresAt")),
+            "used" => FormatDate(Read(row, "usedAt", "UsedAt")),
+            _ => "—"
+        };
+    }
+
+    private static string FormatDate(string val)
+    {
+        if (string.IsNullOrWhiteSpace(val) || val == "—") return "—";
+        if (DateTime.TryParse(val, out var dt)) return dt.ToString("MMM d, yyyy");
+        return val;
+    }
+
+    private static string FormatTime(string val)
+    {
+        if (string.IsNullOrWhiteSpace(val) || val == "—") return "—";
+        if (DateTime.TryParse(val, out var dt)) return dt.ToString("h:mm tt");
+        return val;
+    }
+
+    private void ExportReport()
+    {
+        Snackbar.Add("Export PDF functionality coming soon.", Severity.Info);
+    }
+
+    private static string Read(JsonElement row, params string[] names)
+    {
+        if (row.ValueKind != JsonValueKind.Object) return "—";
+        foreach (var name in names)
+            if (row.TryGetProperty(name, out var value))
+                return value.ValueKind == JsonValueKind.Null ? "—" : value.ToString();
+        return "—";
     }
 }

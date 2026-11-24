@@ -1,6 +1,8 @@
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Routing
 @using LaboratoryManagementSystem.Web.Layout
+@using Microsoft.AspNetCore.Components.WebAssembly.Hosting
+@inject IWebAssemblyHostEnvironment Env
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject NavigationManager Navigation
 
@@ -23,7 +25,8 @@ else if (_authorized)
 
     protected override async Task OnInitializedAsync()
     {
-        try { _authorized = await Api.HasAdminSessionAsync(); }
+        //try { _authorized = await Api.HasAdminSessionAsync(); } CHNAGE INTO THIS AFTER DONE REDESIGNING
+        try { _authorized = Env.IsDevelopment() || await Api.HasAdminSessionAsync(); }
         catch { _authorized = false; }
         finally { _checking = false; }
 

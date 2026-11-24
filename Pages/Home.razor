@@ -2,222 +2,456 @@
 @using System.Text.Json
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject NavigationManager Navigation
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
-<div class="page-wrap dashboard-page">
-    <div class="dashboard-heading">
-        <div>
-            <div class="dashboard-eyebrow"><span></span> LABORATORY MANAGEMENT</div>
-            <MudText Typo="Typo.h4" Class="page-title">Dashboard</MudText>
-            <MudText Class="muted mt-1">A clear view of your campus laboratory activity.</MudText>
-        </div>
-        <div class="dashboard-date">
-            <MudIcon Icon="@Icons.Material.Outlined.CalendarToday" Size="Size.Small" />
-            <span>@DateTime.Now.ToString("dddd, MMMM d, yyyy")</span>
-        </div>
-    </div>
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
+
+    <MudStack Spacing="0" Class="mb-6">
+        <MudText Typo="Typo.overline" Color="Color.Error">Welcome back, Administrators!</MudText>
+        <MudText Typo="Typo.h4">Dashboard</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">Here's what's happening in your software laboratory today.</MudText>
+    </MudStack>
 
     @if (!string.IsNullOrWhiteSpace(_error))
     {
-        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4">
-            @_error <MudButton Href="/login" Color="Color.Primary" Size="Size.Small">Sign in</MudButton>
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">
+            @_error
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="ml-3" OnClick="LoadDashboardData">Retry</MudButton>
         </MudAlert>
     }
+
     @if (_loading)
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
-        <MudText Class="muted">Loading dashboard data...</MudText>
     }
-    else if (_dashboard.HasValue)
+    else
     {
-        <MudGrid Spacing="3" Class="dashboard-metrics">
-            <MudItem xs="12" sm="6" lg="3">
-                <MudCard Class="stat-card dashboard-stat" Elevation="0">
-                    <div class="stat-topline"><span class="stat-icon students"><MudIcon Icon="@Icons.Material.Outlined.Groups" /></span><span class="stat-label">TOTAL STUDENTS</span></div>
-                    <MudText Class="stat-number">@Metric("totalStudents", "TotalStudents", "studentCount", "StudentCount")</MudText>
-                    <div class="stat-footnote">Student accounts in the system</div>
-                </MudCard>
-            </MudItem>
-            <MudItem xs="12" sm="6" lg="3">
-                <MudCard Class="stat-card dashboard-stat" Elevation="0">
-                    <div class="stat-topline"><span class="stat-icon computers"><MudIcon Icon="@Icons.Material.Outlined.Computer" /></span><span class="stat-label">TOTAL COMPUTERS</span></div>
-                    <MudText Class="stat-number">@Metric("totalPCs", "TotalPCs", "pcCount", "PCCount", "totalComputers")</MudText>
-                    <div class="stat-footnote">Computers across all lab rooms</div>
-                </MudCard>
-            </MudItem>
-            <MudItem xs="12" sm="6" lg="3">
-                <MudCard Class="stat-card dashboard-stat" Elevation="0">
-                    <div class="stat-topline"><span class="stat-icon sessions"><MudIcon Icon="@Icons.Material.Outlined.Schedule" /></span><span class="stat-label">ACTIVE SESSIONS</span></div>
-                    <MudText Class="stat-number">@Metric("activeSessions", "ActiveSessions", "sessionCount", "SessionCount")</MudText>
-                    <div class="stat-footnote">Students currently using the lab</div>
-                </MudCard>
-            </MudItem>
-            <MudItem xs="12" sm="6" lg="3">
-                <MudCard Class="stat-card dashboard-stat" Elevation="0">
-                    <div class="stat-topline"><span class="stat-icon vouchers"><MudIcon Icon="@Icons.Material.Outlined.Login" /></span><span class="stat-label">TODAY'S LOGINS</span></div>
-                    <MudText Class="stat-number">@_todayLogins</MudText>
-                    <div class="stat-footnote">Lab sessions started today</div>
-                </MudCard>
-            </MudItem>
+        <MudGrid Spacing="3" Class="mb-6">
+            @foreach (var s in Stats)
+            {
+                <MudItem xs="12" sm="6" lg="3">
+                    <MudPaper Outlined="true" Class="pa-4">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                            <MudAvatar Color="@s.Color" Variant="Variant.Outlined" Rounded="true">
+                                <MudIcon Icon="@s.Icon" />
+                            </MudAvatar>
+                            <MudStack Spacing="0">
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@s.Label.ToUpper()</MudText>
+                                <MudText Typo="Typo.h4">@s.Value</MudText>
+                            </MudStack>
+                        </MudStack>
+                    </MudPaper>
+                </MudItem>
+            }
         </MudGrid>
 
-        <MudGrid Spacing="3" Class="dashboard-main-grid">
+        <MudGrid Spacing="3">
             <MudItem xs="12" lg="8">
-                <MudCard Class="content-card dashboard-overview" Elevation="0">
-                    <div class="dashboard-card-heading">
-                        <div>
-                            <MudText Typo="Typo.h6" Class="dashboard-card-title">System overview</MudText>
-                            <MudText Typo="Typo.body2" Class="muted">Current totals reported by the LMS API</MudText>
-                        </div>
-                        <span class="live-indicator"><i></i> LIVE DATA</span>
-                    </div>
-                    @if (_summaryRows.Count == 0)
+                <MudPaper Outlined="true" Class="pa-4">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                        <MudStack Spacing="0">
+                            <MudText Typo="Typo.h6">Active Sessions</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Students currently using lab computers</MudText>
+                        </MudStack>
+                        <MudSpacer />
+                        <MudButton Variant="Variant.Text" Color="Color.Error" Href="/sessions">View All</MudButton>
+                    </MudStack>
+
+                    @if (_activeSessionsList.Count == 0)
                     {
-                        <div class="dashboard-empty">No additional summary metrics were returned.</div>
+                        <MudText Align="Align.Center" Class="mud-text-secondary py-8">No active sessions at the moment.</MudText>
                     }
                     else
                     {
-                        <div class="summary-grid">
-                            @foreach (var row in _summaryRows)
-                            {
-                                <div class="summary-item">
-                                    <span class="summary-label">@DisplayName(row.Key)</span>
-                                    <span class="summary-value">@row.Value</span>
-                                </div>
-                            }
-                        </div>
+                        <MudTable Items="_activeSessionsList" Dense="true" Hover="true" Elevation="0">
+                            <HeaderContent>
+                                <MudTh>STUDENT</MudTh>
+                                <MudTh>ROOM</MudTh>
+                                <MudTh>PC NUMBER</MudTh>
+                                <MudTh>TIME IN</MudTh>
+                                <MudTh>TIME OUT</MudTh>
+                                <MudTh>ACTION</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>
+                                    <MudText Typo="Typo.body2"><b>@GetStudentName(context)</b></MudText>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@GetStudentNumber(context)</MudText>
+                                </MudTd>
+                                <MudTd>@GetRoomName(context)</MudTd>
+                                <MudTd>@GetPCNumber(context)</MudTd>
+                                <MudTd>@FormatTimeIn(context)</MudTd>
+                                <MudTd>@FormatTimeOut(context)</MudTd>
+                                <MudTd>
+                                    @if (IsSessionActive(context))
+                                    {
+                                        <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                                                   OnClick="@(() => TimeOutSession(context))">Time Out</MudButton>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Color="Color.Success" Size="Size.Small">Completed</MudChip>
+                                    }
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
                     }
-                </MudCard>
+                </MudPaper>
             </MudItem>
+
             <MudItem xs="12" lg="4">
-                <MudCard Class="content-card dashboard-actions" Elevation="0">
-                    <div class="dashboard-card-heading">
-                        <div>
-                            <MudText Typo="Typo.h6" Class="dashboard-card-title">Quick access</MudText>
-                            <MudText Typo="Typo.body2" Class="muted">Common administration tasks</MudText>
-                        </div>
-                    </div>
-                    <div class="action-list">
-                        <a class="dashboard-action" href="/students"><span class="action-icon"><MudIcon Icon="@Icons.Material.Outlined.PeopleAlt" /></span><span><b>Students</b><small>Manage student accounts</small></span><MudIcon Class="action-arrow" Icon="@Icons.Material.Outlined.ArrowForward" /></a>
-                        <a class="dashboard-action" href="/rooms-pcs"><span class="action-icon"><MudIcon Icon="@Icons.Material.Outlined.Devices" /></span><span><b>Rooms &amp; computers</b><small>Review lab resources</small></span><MudIcon Class="action-arrow" Icon="@Icons.Material.Outlined.ArrowForward" /></a>
-                        <a class="dashboard-action" href="/sessions"><span class="action-icon"><MudIcon Icon="@Icons.Material.Outlined.AccessTime" /></span><span><b>Lab sessions</b><small>View attendance activity</small></span><MudIcon Class="action-arrow" Icon="@Icons.Material.Outlined.ArrowForward" /></a>
-                        <a class="dashboard-action" href="/reports"><span class="action-icon"><MudIcon Icon="@Icons.Material.Outlined.Assessment" /></span><span><b>Reports</b><small>Explore usage records</small></span><MudIcon Class="action-arrow" Icon="@Icons.Material.Outlined.ArrowForward" /></a>
-                    </div>
-                </MudCard>
+                <MudPaper Outlined="true" Class="pa-4">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+                        <MudStack Spacing="0">
+                            <MudText Typo="Typo.h6">Recent Activity</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Latest system events</MudText>
+                        </MudStack>
+                        <MudSpacer />
+                        <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OpenAllLogsDialog">View All Logs →</MudButton>
+                    </MudStack>
+
+                    @if (_recentActivity.Count == 0)
+                    {
+                        <MudText Align="Align.Center" Class="mud-text-secondary py-8">No recent activity.</MudText>
+                    }
+                    else
+                    {
+                        <MudStack Spacing="2">
+                            @foreach (var activity in _recentActivity)
+                            {
+                                <MudStack Row="true" AlignItems="AlignItems.Start" Spacing="2">
+                                    <MudIcon Icon="@Icons.Material.Filled.Circle" Color="Color.Error" Size="Size.Small" Class="mt-1" />
+                                    <MudStack Spacing="0">
+                                        <MudText Typo="Typo.body2"><b>@GetActivityTitle(activity)</b></MudText>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@GetActivityDetail(activity)</MudText>
+                                    </MudStack>
+                                    <MudSpacer />
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@FormatActivityTime(activity)</MudText>
+                                </MudStack>
+                                <MudDivider />
+                            }
+                        </MudStack>
+                    }
+                </MudPaper>
             </MudItem>
         </MudGrid>
-
-        <MudCard Class="content-card dashboard-sessions" Elevation="0">
-            <div class="dashboard-card-heading">
-                <div>
-                    <MudText Typo="Typo.h6" Class="dashboard-card-title">Recent lab sessions</MudText>
-                    <MudText Typo="Typo.body2" Class="muted">The latest session records from your database</MudText>
-                </div>
-                <MudButton Href="/sessions" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Outlined.ArrowForward">View all</MudButton>
-            </div>
-            @if (_sessions.Count == 0)
-            {
-                <div class="dashboard-empty">No lab sessions have been recorded yet.</div>
-            }
-            else
-            {
-                <MudTable Items="_sessions" Dense="true" Hover="true" Elevation="0">
-                    <HeaderContent><MudTh>Student</MudTh><MudTh>Student number</MudTh><MudTh>Room / computer</MudTh><MudTh>Time in</MudTh><MudTh>Status</MudTh></HeaderContent>
-                    <RowTemplate>
-                        <MudTd>@Read(context, "fullName", "FullName", "studentName", "StudentName")</MudTd>
-                        <MudTd>@Read(context, "studentNo", "StudentNo")</MudTd>
-                        <MudTd>@Read(context, "roomName", "RoomName", "pcName", "PCName", "location", "Location")</MudTd>
-                        <MudTd>@Read(context, "timeIn", "TimeIn", "startTime", "StartTime", "createdAt", "CreatedAt")</MudTd>
-                        <MudTd>@Read(context, "status", "Status", "sessionStatus", "SessionStatus")</MudTd>
-                    </RowTemplate>
-                </MudTable>
-            }
-        </MudCard>
     }
-</div>
+
+</MudContainer>
 
 @code {
+    private IEnumerable<(string Label, int Value, string Icon, Color Color)> Stats => new[]
+{
+    ("Total Students",     _totalStudents,  Icons.Material.Outlined.Groups,   Color.Error),
+    ("Active Sessions",    _activeSessions, Icons.Material.Outlined.Schedule, Color.Warning),
+    ("Available PCs",      _availablePCs,   Icons.Material.Outlined.Computer, Color.Success),
+    ("Under Maintenance",  _maintenancePCs, Icons.Material.Outlined.Build,    Color.Warning),
+};
     private JsonElement? _dashboard;
     private List<JsonElement> _sessions = new();
-    private int _todayLogins;
-    private List<KeyValuePair<string, string>> _summaryRows = new();
+    private List<JsonElement> _pcs = new();
+    private List<JsonElement> _activeSessionsList = new();
+    private List<JsonElement> _recentActivity = new();
+    private int _totalStudents;
+    private int _activeSessions;
+    private int _availablePCs;
+    private int _maintenancePCs;
     private bool _loading = true;
     private string? _error;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() => await LoadDashboardData();
+
+    private async Task LoadDashboardData()
     {
+        _loading = true;
+        _error = null;
         try
         {
-            _dashboard = await Api.GetAsync<JsonElement>("api/admin/dashboard");
-            if (!_dashboard.HasValue || _dashboard.Value.ValueKind == JsonValueKind.Undefined)
+            var dashboardTask = Api.GetAsync<JsonElement>("api/admin/dashboard");
+            var sessionsTask = Api.GetAsync<JsonElement>("api/admin/sessions");
+            var pcsTask = Api.GetAsync<JsonElement>("api/pcs");
+            var logsTask = Api.GetAsync<JsonElement>("api/admin/logs");
+
+            await Task.WhenAll(dashboardTask, sessionsTask, pcsTask, logsTask);
+
+            _dashboard = await dashboardTask;
+            var sessions = await sessionsTask;
+            var pcs = await pcsTask;
+            var logs = await logsTask;
+
+            if (_dashboard.HasValue && _dashboard.Value.ValueKind == JsonValueKind.Object)
             {
-                _error = "Dashboard data could not be loaded. Please sign in with an admin account and check that the API/database are running.";
-                return;
+                _totalStudents = GetIntMetric("totalStudents", "TotalStudents", "studentCount", "StudentCount");
             }
 
-            var root = _dashboard.Value;
-            if (root.ValueKind == JsonValueKind.Object)
-            {
-                var primaryMetrics = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "totalStudents", "totalPCs", "totalComputers", "activeSessions", "activeVouchers",
-                    "studentCount", "pcCount", "sessionCount", "voucherCount",
-                    "TotalStudents", "TotalPCs", "TotalComputers", "ActiveSessions", "ActiveVouchers",
-                    "StudentCount", "PCCount", "SessionCount", "VoucherCount",
-                    "availableVouchers", "AvailableVouchers"
-                };
-                _summaryRows = root.EnumerateObject()
-                    .Where(p => !primaryMetrics.Contains(p.Name))
-                    .Select(p => new KeyValuePair<string, string>(p.Name, Format(p.Value)))
-                    .ToList();
-            }
-
-            var sessions = await Api.GetAsync<JsonElement>("api/admin/sessions");
             if (sessions.ValueKind == JsonValueKind.Array)
             {
                 var allSessions = sessions.EnumerateArray().ToList();
-                _todayLogins = allSessions.Count(session =>
-                    DateTime.TryParse(Read(session, "timeIn", "TimeIn", "startTime", "StartTime"), out var timeIn) &&
-                    timeIn.Date == DateTime.Today);
-                _sessions = allSessions.Take(8).ToList();
+                _activeSessionsList = allSessions.Where(s => IsSessionActive(s)).ToList();
+                _activeSessions = _activeSessionsList.Count;
+                _sessions = allSessions.Take(20).ToList();
+            }
+
+            if (pcs.ValueKind == JsonValueKind.Array)
+            {
+                var allPCs = pcs.EnumerateArray().ToList();
+                _pcs = allPCs;
+                _availablePCs = allPCs.Count(pc => GetStatus(pc).Equals("Available", StringComparison.OrdinalIgnoreCase));
+                _maintenancePCs = allPCs.Count(pc => GetStatus(pc).Equals("Under Maintenance", StringComparison.OrdinalIgnoreCase) || GetStatus(pc).Equals("Maintenance", StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (logs.ValueKind == JsonValueKind.Array)
+            {
+                _recentActivity = logs.EnumerateArray().Take(10).ToList();
             }
         }
         catch (Exception ex)
         {
-            _error = $"Unable to connect to the LMS API ({ex.Message}). Start the API and sign in.";
+            _error = $"Unable to load dashboard data: {ex.Message}";
         }
         finally { _loading = false; }
     }
 
-    private string Metric(params string[] names)
+    private int GetIntMetric(params string[] names)
     {
-        if (!_dashboard.HasValue || _dashboard.Value.ValueKind != JsonValueKind.Object) return "—";
+        if (!_dashboard.HasValue || _dashboard.Value.ValueKind != JsonValueKind.Object) return 0;
         foreach (var name in names)
-            if (_dashboard.Value.TryGetProperty(name, out var value)) return Format(value);
-        return "—";
+            if (_dashboard.Value.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number)
+                return value.GetInt32();
+        return 0;
+    }
+
+    private static bool IsSessionActive(JsonElement session)
+    {
+        if (session.ValueKind != JsonValueKind.Object) return false;
+        foreach (var prop in session.EnumerateObject())
+        {
+            if (prop.Name.Equals("timeOut", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Equals("TimeOut", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Equals("endTime", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Equals("EndTime", StringComparison.OrdinalIgnoreCase))
+            {
+                return prop.Value.ValueKind == JsonValueKind.Null || prop.Value.ValueKind == JsonValueKind.Undefined || string.IsNullOrWhiteSpace(prop.Value.GetString());
+            }
+            if (prop.Name.Equals("status", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Equals("Status", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Equals("sessionStatus", StringComparison.OrdinalIgnoreCase))
+            {
+                var val = prop.Value.GetString();
+                return !val?.Equals("Completed", StringComparison.OrdinalIgnoreCase) ?? true;
+            }
+        }
+        return true;
+    }
+
+    private static string GetStatus(JsonElement pc)
+    {
+        if (pc.ValueKind != JsonValueKind.Object) return "";
+        foreach (var prop in pc.EnumerateObject())
+            if (prop.Name.Equals("pcStatus", StringComparison.OrdinalIgnoreCase) || prop.Name.Equals("PCStatus", StringComparison.OrdinalIgnoreCase) || prop.Name.Equals("status", StringComparison.OrdinalIgnoreCase))
+                return prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.ToString();
+        return "";
+    }
+
+    private string GetStudentName(JsonElement row)
+    {
+        return Read(row, "fullName", "FullName", "studentName", "StudentName");
+    }
+
+    private string GetStudentNumber(JsonElement row)
+    {
+        return Read(row, "studentNo", "StudentNo", "studentNumber", "StudentNumber");
+    }
+
+    private string GetRoomName(JsonElement row)
+    {
+        return Read(row, "roomName", "RoomName", "labRoom", "LabRoom");
+    }
+
+    private string GetPCNumber(JsonElement row)
+    {
+        return Read(row, "pcName", "PCName", "pcNumber", "PCNumber", "computerName", "ComputerName");
+    }
+
+    private string FormatTimeIn(JsonElement row)
+    {
+        var val = Read(row, "timeIn", "TimeIn", "startTime", "StartTime", "createdAt", "CreatedAt");
+        return FormatDateTime(val);
+    }
+
+    private string FormatTimeOut(JsonElement row)
+    {
+        var val = Read(row, "timeOut", "TimeOut", "endTime", "EndTime");
+        if (string.IsNullOrWhiteSpace(val) || val == "—") return "—";
+        return FormatDateTime(val);
+    }
+
+    private static string FormatDateTime(string val)
+    {
+        if (string.IsNullOrWhiteSpace(val) || val == "—") return "—";
+        if (DateTime.TryParse(val, out var dt))
+            return dt.ToString("MMM d, yyyy h:mm tt");
+        return val;
+    }
+
+    private string GetActivityTitle(JsonElement row)
+    {
+        return Read(row, "action", "Action", "title", "Title");
+    }
+
+    private string GetActivityDetail(JsonElement row)
+    {
+        return Read(row, "description", "Description", "detail", "Detail", "message", "Message");
+    }
+
+    private string FormatActivityTime(JsonElement row)
+    {
+        var val = Read(row, "createdAt", "CreatedAt", "timestamp", "Timestamp", "date", "Date");
+        if (string.IsNullOrWhiteSpace(val) || val == "—") return "";
+        if (DateTime.TryParse(val, out var dt))
+            return dt.ToString("MMM d, h:mm tt");
+        return val;
+    }
+
+    private async Task TimeOutSession(JsonElement session)
+    {
+        var sessionId = Read(session, "sessionID", "SessionID", "id", "ID");
+        if (!int.TryParse(sessionId, out var id) || id <= 0) return;
+
+        try
+        {
+            var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/admin/sessions/{id}/timeout");
+            if (ok)
+            {
+                Snackbar.Add("Session timed out.", Severity.Success);
+                await LoadDashboardData();
+            }
+            else
+            {
+                Snackbar.Add("Failed to time out session.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void OpenAllLogsDialog()
+    {
+        var parameters = new DialogParameters<AllLogsDialog> { };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true };
+        DialogService.Show<AllLogsDialog>("All System Logs", parameters, options);
     }
 
     private static string Read(JsonElement row, params string[] names)
     {
         if (row.ValueKind != JsonValueKind.Object) return "—";
         foreach (var name in names)
-            if (row.TryGetProperty(name, out var value)) return Format(value);
+            if (row.TryGetProperty(name, out var value))
+                return value.ValueKind == JsonValueKind.Null ? "—" : value.ToString();
         return "—";
     }
+}
 
-    private static string DisplayName(string key)
+@code {
+    private class AllLogsDialog : ComponentBase
     {
-        var spaced = System.Text.RegularExpressions.Regex.Replace(key, "([a-z0-9])([A-Z])", "$1 $2");
-        return System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(spaced.Replace("_", " ").Replace("-", " "));
+        [Inject] private IDialogService DialogService { get; set; } = default!;
+        [Inject] private IDialogReference DialogReference { get; set; } = default!;
+        [Inject] private LaboratoryManagementSystem.Web.Services.ApiClient Api { get; set; } = default!;
+        [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+        private List<JsonElement> _logs = new();
+        private string _search = "";
+        private string _actionFilter = "";
+        private string _dateFilter = "Today";
+        private int _currentPage = 1;
+        private int _pageSize = 8;
+        private bool _loading = true;
+        private string? _error;
+
+        protected override async Task OnInitializedAsync() => await LoadLogs();
+
+        private async Task LoadLogs()
+        {
+            _loading = true;
+            try
+            {
+                var result = await Api.GetAsync<JsonElement>("api/admin/logs");
+                if (result.ValueKind == JsonValueKind.Array)
+                    _logs = result.EnumerateArray().ToList();
+            }
+            catch (Exception ex)
+            {
+                _error = ex.Message;
+            }
+            finally { _loading = false; }
+        }
+
+        private IEnumerable<JsonElement> FilteredLogs => _logs
+            .Where(l => string.IsNullOrWhiteSpace(_search) || l.ToString().Contains(_search, StringComparison.OrdinalIgnoreCase))
+            .Where(l => string.IsNullOrWhiteSpace(_actionFilter) || GetAction(l).Equals(_actionFilter, StringComparison.OrdinalIgnoreCase))
+            .Where(l => _dateFilter == "Today" ? IsToday(l) : _dateFilter == "This Week" ? IsThisWeek(l) : true);
+
+        private int TotalFiltered => FilteredLogs.Count();
+        private int TotalPages => (int)Math.Ceiling((double)TotalFiltered / _pageSize);
+        private IEnumerable<JsonElement> PagedLogs => FilteredLogs.Skip((_currentPage - 1) * _pageSize).Take(_pageSize);
+
+        private bool IsToday(JsonElement log)
+        {
+            var dt = GetDateTime(log);
+            return dt.HasValue && dt.Value.Date == DateTime.Today;
+        }
+
+        private bool IsThisWeek(JsonElement log)
+        {
+            var dt = GetDateTime(log);
+            if (!dt.HasValue) return false;
+            var startOfWeek = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek);
+            return dt.Value >= startOfWeek;
+        }
+
+        private DateTime? GetDateTime(JsonElement log)
+        {
+            var val = Read(log, "createdAt", "CreatedAt", "timestamp", "Timestamp", "date", "Date");
+            return DateTime.TryParse(val, out var dt) ? dt : null;
+        }
+
+        private string GetAction(JsonElement log) => Read(log, "action", "Action");
+        private string GetUser(JsonElement log)
+        {
+            var adminId = Read(log, "adminID", "AdminID", "adminId", "AdminId");
+            var studentId = Read(log, "studentID", "StudentID", "studentId", "StudentId");
+            if (!string.IsNullOrWhiteSpace(adminId) && adminId != "—") return $"ADM-{adminId}";
+            if (!string.IsNullOrWhiteSpace(studentId) && studentId != "—") return studentId;
+            return "System";
+        }
+        private string GetDetail(JsonElement log) => Read(log, "description", "Description", "detail", "Detail", "message", "Message");
+        private string GetDate(JsonElement log)
+        {
+            var dt = GetDateTime(log);
+            return dt.HasValue ? dt.Value.ToString("MMM d, yyyy h:mm tt") : "—";
+        }
+
+        private void PreviousPage() => _currentPage = Math.Max(1, _currentPage - 1);
+        private void NextPage() => _currentPage = Math.Min(TotalPages, _currentPage + 1);
+        private void GoToPage(int page) => _currentPage = Math.Clamp(page, 1, TotalPages);
+
+        private void ExportLogs()
+        {
+            Snackbar.Add("Export functionality coming soon.", Severity.Info);
+        }
+
+        private void CloseDialog() => DialogReference?.Close();
+
+        private static string Read(JsonElement row, params string[] names)
+        {
+            if (row.ValueKind != JsonValueKind.Object) return "—";
+            foreach (var name in names)
+                if (row.TryGetProperty(name, out var value))
+                    return value.ValueKind == JsonValueKind.Null ? "—" : value.ToString();
+            return "—";
+        }
     }
-
-    private static string Format(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.Null or JsonValueKind.Undefined => "—",
-        JsonValueKind.String => value.GetString() ?? "—",
-        JsonValueKind.Object => "Details",
-        JsonValueKind.Array => $"{value.GetArrayLength()} items",
-        JsonValueKind.True => "Yes",
-        JsonValueKind.False => "No",
-        _ => value.ToString()
-    };
 }

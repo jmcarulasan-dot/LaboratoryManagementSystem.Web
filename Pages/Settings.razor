@@ -4,25 +4,34 @@
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject ISnackbar Snackbar
 
-<div class="page-wrap">
-    <MudText Typo="Typo.h4" Class="page-title">Settings</MudText>
-    <MudText Class="muted mt-1 mb-6">Manage your administrator profile and sign-in password.</MudText>
+<div class="lms-page">
+    <div class="lms-page-header">
+        <div>
+            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">Settings</MudText>
+            <MudText Typo="Typo.h4" Class="lms-page-title">Settings</MudText>
+            <MudText Class="lms-page-subtitle">Manage your administrator profile and sign-in password.</MudText>
+        </div>
+    </div>
+
     @if (_loading)
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
     }
     else if (!string.IsNullOrWhiteSpace(_error))
     {
-        <MudAlert Severity="Severity.Warning" Class="mb-4">@_error</MudAlert>
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
     }
     else
     {
-        <MudPaper Elevation="0" Class="content-card pa-5 mb-5">
-            <div class="management-section-heading">
-                <div><MudText Typo="Typo.h6">Admin profile</MudText><MudText Class="muted" Typo="Typo.body2">Update the details associated with your administrator account.</MudText></div>
+        <MudPaper Class="lms-content-card" Elevation="0">
+            <div class="lms-card-header">
+                <div>
+                    <MudText Typo="Typo.h6" Class="lms-card-title">Admin Profile</MudText>
+                    <MudText Class="lms-card-subtitle">Update the details associated with your administrator account.</MudText>
+                </div>
             </div>
-            <div class="d-flex align-center gap-4 mb-4">
-                <MudAvatar Size="Size.Large">
+            <div class="lms-profile-header">
+                <MudAvatar Size="Size.Large" Class="lms-profile-avatar-large">
                     @if (!string.IsNullOrWhiteSpace(_photoDataUrl))
                     {
                         <MudImage Src="@_photoDataUrl" Alt="Admin profile photo" />
@@ -30,28 +39,32 @@
                     else { @GetInitials() }
                 </MudAvatar>
                 <div>
-                    <MudText Typo="Typo.subtitle1">Profile picture</MudText>
-                    <MudText Typo="Typo.caption" Class="muted">JPG or PNG, up to 5 MB.</MudText>
-                    <InputFile OnChange="UploadPhoto" accept=".jpg,.jpeg,.png" />
+                    <MudText Typo="Typo.subtitle1">Profile Picture</MudText>
+                    <MudText Typo="Typo.caption" Class="lms-muted">JPG or PNG, up to 5 MB.</MudText>
+                    <InputFile OnChange="UploadPhoto" accept=".jpg,.jpeg,.png" Class="lms-file-input" />
                 </div>
             </div>
-            <MudGrid Spacing="2">
+            <MudGrid Spacing="2" Class="lms-profile-form">
                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="_companyId" Label="Company ID" Variant="Variant.Outlined" Required="true" /></MudItem>
-                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_fullName" Label="Full name" Variant="Variant.Outlined" Required="true" /></MudItem>
-                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_email" Label="Gmail address" Variant="Variant.Outlined" Required="true" /></MudItem>
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_fullName" Label="Full Name" Variant="Variant.Outlined" Required="true" /></MudItem>
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_email" Label="Gmail Address" Variant="Variant.Outlined" Required="true" /></MudItem>
             </MudGrid>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_savingProfile" OnClick="SaveProfile" Class="mt-4">@(_savingProfile ? "Saving…" : "Save profile")</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_savingProfile" OnClick="SaveProfile" Class="lms-save-btn">@(_savingProfile ? "Saving…" : "Save Profile")</MudButton>
         </MudPaper>
 
-        <MudPaper Elevation="0" Class="content-card pa-5">
-            <MudText Typo="Typo.h6" Class="mb-1">Change password</MudText>
-            <MudText Class="muted mb-4" Typo="Typo.body2">Choose at least 8 characters, including uppercase and lowercase letters.</MudText>
+        <MudPaper Class="lms-content-card" Elevation="0">
+            <div class="lms-card-header">
+                <div>
+                    <MudText Typo="Typo.h6" Class="lms-card-title">Change Password</MudText>
+                    <MudText Class="lms-card-subtitle">Choose at least 8 characters, including uppercase and lowercase letters.</MudText>
+                </div>
+            </div>
             <MudForm @ref="_form">
-                <MudTextField @bind-Value="_currentPassword" Label="Current password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudTextField @bind-Value="_newPassword" Label="New password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
-                <MudTextField @bind-Value="_confirmPassword" Label="Confirm new password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_savingPassword" OnClick="ChangePassword" Class="mt-4">
-                    @(_savingPassword ? "Saving…" : "Update password")
+                <MudTextField @bind-Value="_currentPassword" Label="Current Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="_newPassword" Label="New Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
+                <MudTextField @bind-Value="_confirmPassword" Label="Confirm New Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_savingPassword" OnClick="ChangePassword" Class="lms-save-btn mt-4">
+                    @(_savingPassword ? "Saving…" : "Update Password")
                 </MudButton>
             </MudForm>
         </MudPaper>

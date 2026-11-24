@@ -1,0 +1,620 @@
+@page "/users"
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+@inject LaboratoryManagementSystem.Web.Services.ApiClient Api
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<div class="lms-page">
+    <div class="lms-page-header">
+        <div>
+            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">User Management</MudText>
+            <MudText Typo="Typo.h4" Class="lms-page-title">User Management</MudText>
+            <MudText Class="lms-page-subtitle">Manage student and administrator accounts.</MudText>
+        </div>
+        <div class="lms-page-actions">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Badge" OnClick="@(() => OpenStaffDialog(null))">+ Add Admin</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.PersonAdd" OnClick="@(() => OpenStudentDialog(null))">+ Add Student</MudButton>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
+    }
+
+    <MudTabs Elevation="0" Rounded="true" Class="lms-tabs" @bind-ActivePanel="_activeTab">
+        <MudTabPanel Text="@($"Students ({_studentsCount})")" Class="lms-tab-panel">
+            @if (_studentsLoading)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
+            }
+            else
+            {
+                <MudPaper Class="lms-content-card" Elevation="0">
+                    <div class="lms-filter-row">
+                        <MudTextField @bind-Value="_studentSearch" Placeholder="Search name or Student ID" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-search-field" />
+                        <MudSelect T="string" @bind-Value="_studentStatusFilter" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
+                            <MudSelectItem Value="@("")">All</MudSelectItem>
+                            <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                            <MudSelectItem Value="@("Suspended")">Suspended</MudSelectItem>
+                            <MudSelectItem Value="@("Pending")">Pending approval</MudSelectItem>
+                        </MudSelect>
+                        <MudSelect T="string" @bind-Value="_studentCourseFilter" Label="Course" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
+                            <MudSelectItem Value="@("")">All</MudSelectItem>
+                            <MudSelectItem Value="@("BSIT")">BSIT</MudSelectItem>
+                            <MudSelectItem Value="@("BSA")">BSA</MudSelectItem>
+                            <MudSelectItem Value="@("BSBA")">BSBA</MudSelectItem>
+                            <MudSelectItem Value="@("BSHM")">BSHM</MudSelectItem>
+                            <MudSelectItem Value="@("BSCS")">BSCS</MudSelectItem>
+                        </MudSelect>
+                    </div>
+
+                    @if (_filteredStudents.Count() == 0)
+                    {
+                        <div class="lms-empty-state">No students found.</div>
+                    }
+                    else
+                    {
+                        <MudTable Items="_pagedStudents" Dense="true" Hover="true" Elevation="0" Class="lms-table">
+                            <HeaderContent>
+                                <MudTh>STUDENT NO.</MudTh>
+                                <MudTh>NAME</MudTh>
+                                <MudTh>COURSE/YEAR</MudTh>
+                                <MudTh>STATUS</MudTh>
+                                <MudTh>REGISTERED</MudTh>
+                                <MudTh>ACTIONS</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@GetStudentNo(context)</MudTd>
+                                <MudTd>@GetStudentName(context)</MudTd>
+                                <MudTd>@GetCourseSection(context)</MudTd>
+                                <MudTd>@GetStatusChip(context)</MudTd>
+                                <MudTd>@GetRegisteredDate(context)</MudTd>
+                                <MudTd>
+                                    <div class="lms-actions-cell">
+                                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="lms-action-link" OnClick="@(() => OpenStudentDialog(context))">Edit</MudButton>
+                                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="lms-action-link" OnClick="@(() => ResetPassword(context))">Reset Password</MudButton>
+                                        @if (IsSuspended(context))
+                                        {
+                                            <MudButton Variant="Variant.Text" Color="Color.Success" Size="Size.Small" Class="lms-action-link" OnClick="@(() => SetSuspension(context, false))">Unsuspend</MudButton>
+                                        }
+                                        else
+                                        {
+                                            <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" Class="lms-action-link" OnClick="@(() => SetSuspension(context, true))">Suspend</MudButton>
+                                        }
+                                        <MudMenu>
+                                            <ActivatorContent>
+                                                <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" Class="lms-action-link lms-menu-trigger">
+                                                    <MudIcon Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" />
+                                                </MudButton>
+                                            </ActivatorContent>
+                                            <ChildContent>
+                                                <MudMenuItem OnClick="@(() => ResetMFA(context))">
+                                                    <MudIcon Icon="@Icons.Material.Outlined.Security" Size="Size.Small" Class="me-2" /> Reset MFA
+                                                </MudMenuItem>
+                                                <MudMenuItem OnClick="@(() => DeleteStudent(context))">
+                                                    <MudIcon Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Class="me-2" /> Delete
+                                                </MudMenuItem>
+                                            </ChildContent>
+                                        </MudMenu>
+                                    </div>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="lms-pagination">
+                            <MudText Typo="Typo.caption" Class="lms-pagination-info">Showing @(_studentPageStart + 1)-@(_studentPageEnd) of @(_filteredStudents.Count()) entries</MudText>
+                            <MudPagination TotalItems="_filteredStudents.Count()" PageSize="@_studentPageSize" @bind-CurrentPage="@_studentPage" ShowFirstLast="false" ShowPrevNext="true" Class="lms-pagination-control" />
+                        </div>
+                    }
+                </MudPaper>
+            }
+        </MudTabPanel>
+        <MudTabPanel Text="@($"Administrators ({_adminsCount})")" Class="lms-tab-panel">
+            @if (_adminsLoading)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
+            }
+            else
+            {
+                <MudPaper Class="lms-content-card" Elevation="0">
+                    <div class="lms-filter-row">
+                        <MudTextField @bind-Value="_adminSearch" Placeholder="Search name or Company ID" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-search-field" />
+                    </div>
+
+                    @if (_filteredAdmins.Count() == 0)
+                    {
+                        <div class="lms-empty-state">No administrators found.</div>
+                    }
+                    else
+                    {
+                        <MudTable Items="_pagedAdmins" Dense="true" Hover="true" Elevation="0" Class="lms-table">
+                            <HeaderContent>
+                                <MudTh>COMPANY ID</MudTh>
+                                <MudTh>NAME</MudTh>
+                                <MudTh>EMAIL</MudTh>
+                                <MudTh>CREATED</MudTh>
+                                <MudTh>ACTIONS</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@GetAdminCompanyId(context)</MudTd>
+                                <MudTd>@GetAdminName(context)</MudTd>
+                                <MudTd>@GetAdminEmail(context)</MudTd>
+                                <MudTd>@GetAdminCreated(context)</MudTd>
+                                <MudTd>
+                                    <div class="lms-actions-cell">
+                                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="lms-action-link" OnClick="@(() => OpenStaffDialog(context))">Edit</MudButton>
+                                        <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" Class="lms-action-link" OnClick="@(() => ViewProof(context))">View ID Proof</MudButton>
+                                        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" Class="lms-action-link" OnClick="@(() => DeleteStaff(context))">Delete</MudButton>
+                                    </div>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="lms-pagination">
+                            <MudText Typo="Typo.caption" Class="lms-pagination-info">Showing @(_adminPageStart + 1)-@(_adminPageEnd) of @(_filteredAdmins.Count()) entries</MudText>
+                            <MudPagination TotalItems="_filteredAdmins.Count()" PageSize="@_adminPageSize" @bind-CurrentPage="@_adminPage" ShowFirstLast="false" ShowPrevNext="true" Class="lms-pagination-control" />
+                        </div>
+                    }
+                </MudPaper>
+            }
+        </MudTabPanel>
+    </MudTabs>
+</div>
+
+@code {
+    // Student state
+    private List<JsonElement> _students = new();
+    private List<JsonElement> _pendingStudents = new();
+    private string _studentSearch = "";
+    private string _studentStatusFilter = "";
+    private string _studentCourseFilter = "";
+    private int _studentPage = 1;
+    private int _studentPageSize = 5;
+    private bool _studentsLoading = true;
+    private int _studentsCount => _students.Count;
+    private IEnumerable<JsonElement> _filteredStudents => _students
+        .Where(s => string.IsNullOrWhiteSpace(_studentSearch) || s.ToString().Contains(_studentSearch, StringComparison.OrdinalIgnoreCase))
+        .Where(s => string.IsNullOrWhiteSpace(_studentStatusFilter) || GetStudentStatus(s).Equals(_studentStatusFilter, StringComparison.OrdinalIgnoreCase))
+        .Where(s => string.IsNullOrWhiteSpace(_studentCourseFilter) || GetCourse(s).StartsWith(_studentCourseFilter, StringComparison.OrdinalIgnoreCase));
+    private IEnumerable<JsonElement> _pagedStudents => _filteredStudents.Skip((_studentPage - 1) * _studentPageSize).Take(_studentPageSize);
+    private int _studentPageStart => (_studentPage - 1) * _studentPageSize;
+    private int _studentPageEnd => Math.Min(_studentPage * _studentPageSize, _filteredStudents.Count());
+
+    // Admin state
+    private List<JsonElement> _admins = new();
+    private string _adminSearch = "";
+    private int _adminPage = 1;
+    private int _adminPageSize = 5;
+    private bool _adminsLoading = true;
+    private int _adminsCount => _admins.Count;
+    private IEnumerable<JsonElement> _filteredAdmins => _admins
+        .Where(a => string.IsNullOrWhiteSpace(_adminSearch) || a.ToString().Contains(_adminSearch, StringComparison.OrdinalIgnoreCase));
+    private IEnumerable<JsonElement> _pagedAdmins => _filteredAdmins.Skip((_adminPage - 1) * _adminPageSize).Take(_adminPageSize);
+    private int _adminPageStart => (_adminPage - 1) * _adminPageSize;
+    private int _adminPageEnd => Math.Min(_adminPage * _adminPageSize, _filteredAdmins.Count());
+
+    // Dialogs
+    private bool _studentDialogOpen;
+    private bool _studentDialogEditing;
+    private JsonElement? _editingStudent;
+    private string _studentNo = "";
+    private string _originalStudentNo = "";
+    private string _studentFullName = "";
+    private string _studentCourse = "BSIT";
+    private string _studentYear = "1st Year";
+    private string _studentSection = "";
+    private string _studentEmail = "";
+    private string _studentPassword = "";
+    private bool _studentSaving;
+
+    private bool _staffDialogOpen;
+    private bool _staffDialogEditing;
+    private JsonElement? _editingStaff;
+    private int? _editingStaffId;
+    private string _staffCompanyId = "";
+    private string _staffFullName = "";
+    private string _staffEmail = "";
+    private string _staffPassword = "";
+    private string _staffProofFileName = "";
+    private string _staffProofBase64 = "";
+    private bool _staffSaving;
+
+    private int _activeTab = 0;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadStudents(), LoadAdmins());
+    }
+
+    private async Task LoadStudents()
+    {
+        _studentsLoading = true;
+        try
+        {
+            var result = await Api.GetAsync<JsonElement>("api/admin/students");
+            var pending = await Api.GetAsync<JsonElement>("api/admin/students/pending");
+            if (result.ValueKind == JsonValueKind.Array) _students = result.EnumerateArray().ToList();
+            _pendingStudents = pending.ValueKind == JsonValueKind.Array ? pending.EnumerateArray().ToList() : new();
+        }
+        catch (Exception ex) { _error = $"Failed to load students: {ex.Message}"; }
+        finally { _studentsLoading = false; }
+    }
+
+    private async Task LoadAdmins()
+    {
+        _adminsLoading = true;
+        try
+        {
+            var result = await Api.GetAsync<JsonElement>("api/admin");
+            if (result.ValueKind == JsonValueKind.Array) _admins = result.EnumerateArray().ToList();
+        }
+        catch (Exception ex) { _error = $"Failed to load admins: {ex.Message}"; }
+        finally { _adminsLoading = false; }
+    }
+
+    // Student dialog
+    private void OpenStudentDialog(JsonElement? student)
+    {
+        if (student.HasValue)
+        {
+            _studentDialogEditing = true;
+            _editingStudent = student;
+            _originalStudentNo = Read(student.Value, "studentNo", "StudentNo");
+            _studentNo = _originalStudentNo;
+            _studentFullName = Read(student.Value, "fullName", "FullName");
+            LoadCourseSection(Read(student.Value, "courseSection", "CourseSection"));
+            _studentEmail = Read(student.Value, "email", "Email");
+            _studentPassword = "";
+        }
+        else
+        {
+            _studentDialogEditing = false;
+            _editingStudent = null;
+            _originalStudentNo = "";
+            _studentNo = "";
+            _studentFullName = "";
+            _studentCourse = "BSIT";
+            _studentYear = "1st Year";
+            _studentSection = "";
+            _studentEmail = "";
+            _studentPassword = "";
+        }
+        _studentDialogOpen = true;
+    }
+
+    private void CloseStudentDialog()
+    {
+        _studentDialogOpen = false;
+        _studentDialogEditing = false;
+        _editingStudent = null;
+    }
+
+    private async Task SaveStudent()
+    {
+        if (string.IsNullOrWhiteSpace(_studentNo) || string.IsNullOrWhiteSpace(_studentFullName) || string.IsNullOrWhiteSpace(_studentCourse) || string.IsNullOrWhiteSpace(_studentYear) || string.IsNullOrWhiteSpace(_studentSection) || string.IsNullOrWhiteSpace(_studentEmail) || (!_studentDialogEditing && string.IsNullOrWhiteSpace(_studentPassword)))
+        {
+            Snackbar.Add("Complete all required fields.", Severity.Warning);
+            return;
+        }
+        if (!IsValidGmail(_studentEmail))
+        {
+            Snackbar.Add("Enter a valid Gmail address ending in @gmail.com.", Severity.Warning);
+            return;
+        }
+
+        _studentSaving = true;
+        try
+        {
+            var courseSection = $"{_studentCourse.Trim()} - {_studentYear.Trim()} - {_studentSection.Trim()}";
+            var path = _studentDialogEditing ? $"api/admin/students/{Uri.EscapeDataString(_originalStudentNo)}" : "api/admin/students";
+            object body = _studentDialogEditing
+                ? new { studentNo = _studentNo.Trim(), fullName = _studentFullName.Trim(), courseSection = courseSection, email = _studentEmail.Trim() }
+                : new { studentNo = _studentNo.Trim(), fullName = _studentFullName.Trim(), courseSection = courseSection, email = _studentEmail.Trim(), password = _studentPassword };
+
+            using var response = await Api.SendAsync(_studentDialogEditing ? HttpMethod.Put : HttpMethod.Post, path, body);
+            if (!response.IsSuccessStatusCode)
+            {
+                var detail = await response.Content.ReadAsStringAsync();
+                Snackbar.Add(string.IsNullOrWhiteSpace(detail) ? "Student could not be saved." : detail.Trim('"'), Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(_studentDialogEditing ? "Student profile updated." : "Student account created.", Severity.Success);
+            CloseStudentDialog();
+            await LoadStudents();
+        }
+        catch (Exception ex) { Snackbar.Add($"Student save failed: {ex.Message}", Severity.Error); }
+        finally { _studentSaving = false; }
+    }
+
+    private async Task DeleteStudent(JsonElement row)
+    {
+        var studentNo = Read(row, "studentNo", "StudentNo");
+        if (string.IsNullOrWhiteSpace(studentNo) || studentNo == "—") return;
+        var confirmed = await JS.InvokeAsync<bool>("confirm", "Delete student " + studentNo + "? Related lab records can prevent deletion.");
+        if (!confirmed) return;
+
+        try
+        {
+            using var response = await Api.SendAsync(HttpMethod.Delete, "api/admin/students/" + Uri.EscapeDataString(studentNo));
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Student account deleted.", Severity.Success);
+                await LoadStudents();
+            }
+            else
+            {
+                var detail = await response.Content.ReadAsStringAsync();
+                Snackbar.Add(string.IsNullOrWhiteSpace(detail) ? "Student could not be deleted." : detail.Trim('"'), Severity.Error);
+            }
+        }
+        catch (Exception ex) { Snackbar.Add("Delete failed: " + ex.Message, Severity.Error); }
+    }
+
+    private async Task ResetPassword(JsonElement row)
+    {
+        var studentNo = Read(row, "studentNo", "StudentNo");
+        if (string.IsNullOrWhiteSpace(studentNo) || studentNo == "—") return;
+        var confirmed = await JS.InvokeAsync<bool>("confirm", "Reset password for " + studentNo + "? A temporary password will be generated.");
+        if (!confirmed) return;
+
+        try
+        {
+            var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/admin/students/{Uri.EscapeDataString(studentNo)}/password/reset");
+            Snackbar.Add(ok ? "Password reset. Check the API response for the temporary password." : "Password reset failed.", ok ? Severity.Success : Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Could not reset password: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task ResetMFA(JsonElement row)
+    {
+        var studentNo = Read(row, "studentNo", "StudentNo");
+        if (string.IsNullOrWhiteSpace(studentNo) || studentNo == "—") return;
+        if (!await JS.InvokeAsync<bool>("confirm", $"Reset the authenticator for {studentNo}? They will need to scan a new QR code at next sign-in.")) return;
+
+        try
+        {
+            var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/admin/students/{Uri.EscapeDataString(studentNo)}/security/totp/reset");
+            Snackbar.Add(ok ? "Authenticator reset. The student will receive a new QR code at next sign-in." : "Authenticator reset failed.", ok ? Severity.Success : Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Could not reset authenticator: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task SetSuspension(JsonElement row, bool suspend)
+    {
+        var studentNo = Read(row, "studentNo", "StudentNo");
+        if (string.IsNullOrWhiteSpace(studentNo) || studentNo == "—") return;
+        try
+        {
+            var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/admin/students/{Uri.EscapeDataString(studentNo)}/{ (suspend ? "suspend" : "unsuspend") }");
+            if (ok) { Snackbar.Add(suspend ? "Student suspended." : "Student unsuspended.", Severity.Success); await LoadStudents(); }
+            else Snackbar.Add("Action failed.", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"API request failed: {ex.Message}", Severity.Error); }
+    }
+
+    // Staff dialog
+    private void OpenStaffDialog(JsonElement? staff)
+    {
+        if (staff.HasValue)
+        {
+            _staffDialogEditing = true;
+            _editingStaff = staff;
+            _editingStaffId = ReadInt(staff.Value, "adminID", "AdminID");
+            _staffCompanyId = Read(staff.Value, "companyID", "CompanyID");
+            _staffFullName = Read(staff.Value, "fullName", "FullName");
+            _staffEmail = Read(staff.Value, "email", "Email");
+            _staffPassword = "";
+            _staffProofFileName = "";
+            _staffProofBase64 = "";
+        }
+        else
+        {
+            _staffDialogEditing = false;
+            _editingStaff = null;
+            _editingStaffId = null;
+            _staffCompanyId = "";
+            _staffFullName = "";
+            _staffEmail = "";
+            _staffPassword = "";
+            _staffProofFileName = "";
+            _staffProofBase64 = "";
+        }
+        _staffDialogOpen = true;
+    }
+
+    private void CloseStaffDialog()
+    {
+        _staffDialogOpen = false;
+        _staffDialogEditing = false;
+        _editingStaff = null;
+    }
+
+    private async Task SaveStaff()
+    {
+        if (string.IsNullOrWhiteSpace(_staffCompanyId) || string.IsNullOrWhiteSpace(_staffFullName) || string.IsNullOrWhiteSpace(_staffEmail) || (!_staffDialogEditing && string.IsNullOrWhiteSpace(_staffPassword)))
+        {
+            Snackbar.Add("Complete all required fields.", Severity.Warning);
+            return;
+        }
+        if (!IsValidGmail(_staffEmail))
+        {
+            Snackbar.Add("Enter a valid Gmail address ending in @gmail.com.", Severity.Warning);
+            return;
+        }
+        if (!_staffDialogEditing && (string.IsNullOrWhiteSpace(_staffProofFileName) || string.IsNullOrWhiteSpace(_staffProofBase64)))
+        {
+            Snackbar.Add("Upload a school or employee ID proof before creating the account.", Severity.Warning);
+            return;
+        }
+
+        _staffSaving = true;
+        try
+        {
+            var path = _staffDialogEditing ? $"api/admin/{_editingStaffId.Value}" : "api/admin";
+            var body = _staffDialogEditing
+                ? (object)new { companyID = _staffCompanyId.Trim(), fullName = _staffFullName.Trim(), email = _staffEmail.Trim() }
+                : new { companyID = _staffCompanyId.Trim(), fullName = _staffFullName.Trim(), email = _staffEmail.Trim(), password = _staffPassword, companyIDProofFileName = _staffProofFileName, companyIDProofBase64 = _staffProofBase64 };
+
+            using var response = await Api.SendAsync(_staffDialogEditing ? HttpMethod.Put : HttpMethod.Post, path, body);
+            if (!response.IsSuccessStatusCode)
+            {
+                var detail = await response.Content.ReadAsStringAsync();
+                Snackbar.Add(string.IsNullOrWhiteSpace(detail) ? "Staff could not be saved." : detail.Trim('"'), Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(_staffDialogEditing ? "Staff profile updated." : "Staff account created.", Severity.Success);
+            CloseStaffDialog();
+            await LoadAdmins();
+        }
+        catch (Exception ex) { Snackbar.Add($"Could not save staff account: {ex.Message}", Severity.Error); }
+        finally { _staffSaving = false; }
+    }
+
+    private async Task SelectProof(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+        if (extension is not (".jpg" or ".jpeg" or ".png" or ".pdf"))
+        {
+            Snackbar.Add("Choose a JPG, PNG, or PDF file.", Severity.Warning);
+            return;
+        }
+        if (file.Size > 5 * 1024 * 1024)
+        {
+            Snackbar.Add("The ID proof must be 5 MB or smaller.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream(5 * 1024 * 1024);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            _staffProofFileName = file.Name;
+            _staffProofBase64 = Convert.ToBase64String(memory.ToArray());
+        }
+        catch (Exception ex) { Snackbar.Add("Could not read the ID proof: " + ex.Message, Severity.Error); }
+    }
+
+    private async Task ViewProof(JsonElement row)
+    {
+        var id = ReadInt(row, "adminID", "AdminID");
+        if (!id.HasValue) return;
+        try
+        {
+            using var response = await Api.SendAsync(HttpMethod.Get, $"api/admin/{id.Value}/company-id-proof");
+            if (!response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("No ID proof is available for this account yet.", Severity.Warning);
+                return;
+            }
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+            var dataUrl = $"data:{contentType};base64,{Convert.ToBase64String(bytes)}";
+            await JS.InvokeVoidAsync("open", dataUrl, "_blank");
+        }
+        catch (Exception ex) { Snackbar.Add("Could not load the ID proof: " + ex.Message, Severity.Error); }
+    }
+
+    private async Task DeleteStaff(JsonElement row)
+    {
+        var id = ReadInt(row, "adminID", "AdminID");
+        if (!id.HasValue) return;
+        var companyId = Read(row, "companyID", "CompanyID");
+        if (!await JS.InvokeAsync<bool>("confirm", "Delete staff account " + companyId + "? This cannot be undone.")) return;
+        try
+        {
+            using var response = await Api.SendAsync(HttpMethod.Delete, $"api/admin/{id.Value}");
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Staff account deleted.", Severity.Success);
+                await LoadAdmins();
+            }
+            else Snackbar.Add(await ReadError(response), Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add("Delete failed: " + ex.Message, Severity.Error); }
+    }
+
+    // Helpers
+    private static bool IsValidGmail(string email) => System.Text.RegularExpressions.Regex.IsMatch(email.Trim(), @"^[A-Z0-9._%+-]+@gmail\.com$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private void LoadCourseSection(string value)
+    {
+        var parts = value.Split(" - ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var courses = new[] { "BSIT", "BSA", "BSBA", "BSHM", "BSCS" };
+        var years = new[] { "1st Year", "2nd Year", "3rd Year", "4th Year" };
+        if (parts.Length > 0 && courses.Contains(parts[0], StringComparer.OrdinalIgnoreCase))
+        {
+            _studentCourse = courses.First(x => x.Equals(parts[0], StringComparison.OrdinalIgnoreCase));
+            if (parts.Length > 1 && years.Contains(parts[1], StringComparer.OrdinalIgnoreCase))
+            {
+                _studentYear = years.First(x => x.Equals(parts[1], StringComparison.OrdinalIgnoreCase));
+                _studentSection = parts.Length > 2 ? string.Join(" - ", parts.Skip(2)) : "";
+            }
+            else { _studentYear = "1st Year"; _studentSection = string.Join(" - ", parts.Skip(1)); }
+        }
+        else { _studentCourse = "BSIT"; _studentYear = "1st Year"; _studentSection = value; }
+    }
+
+    private string GetStudentStatus(JsonElement row)
+    {
+        if (IsPendingApproval(row)) return "Pending";
+        if (IsSuspended(row)) return "Suspended";
+        return "Active";
+    }
+
+    private string GetCourse(JsonElement row) => Read(row, "courseSection", "CourseSection").Split(" - ")[0];
+
+    private string GetStudentNo(JsonElement row) => Read(row, "studentNo", "StudentNo");
+    private string GetStudentName(JsonElement row) => Read(row, "fullName", "FullName");
+    private string GetCourseSection(JsonElement row) => Read(row, "courseSection", "CourseSection");
+    private string GetStatusChip(JsonElement row)
+    {
+        if (IsPendingApproval(row)) return "<span class=\"lms-chip lms-chip-pending\">Pending approval</span>";
+        if (IsSuspended(row)) return "<span class=\"lms-chip lms-chip-suspended\">Suspended</span>";
+        return "<span class=\"lms-chip lms-chip-active\">Active</span>";
+    }
+    private string GetRegisteredDate(JsonElement row)
+    {
+        var val = Read(row, "createdAt", "CreatedAt", "registeredAt", "RegisteredAt");
+        return FormatDate(val);
+    }
+    private string GetAdminCompanyId(JsonElement row) => Read(row, "companyID", "CompanyID");
+    private string GetAdminName(JsonElement row) => Read(row, "fullName", "FullName");
+    private string GetAdminEmail(JsonElement row) => Read(row, "email", "Email");
+    private string GetAdminCreated(JsonElement row) => FormatDate(Read(row, "createdAt", "CreatedAt"));
+
+    private static string FormatDate(string val)
+    {
+        if (string.IsNullOrWhiteSpace(val) || val == "—") return "—";
+        if (DateTime.TryParse(val, out var dt)) return dt.ToString("MMM d, yyyy");
+        return val;
+    }
+
+    private static bool IsSuspended(JsonElement row) => row.ValueKind == JsonValueKind.Object &&
+        row.EnumerateObject().Any(p => (p.Name.Equals("isSuspended", StringComparison.OrdinalIgnoreCase) || p.Name.Equals("suspended", StringComparison.OrdinalIgnoreCase)) && p.Value.ValueKind == JsonValueKind.True);
+
+    private static bool IsPendingApproval(JsonElement row) => row.ValueKind == JsonValueKind.Object &&
+        row.EnumerateObject().Any(p => p.Name.Equals("isPendingApproval", StringComparison.OrdinalIgnoreCase) && p.Value.ValueKind == JsonValueKind.True);
+
+    private static int? ReadInt(JsonElement row, params string[] keys) => int.TryParse(Read(row, keys), out var value) ? value : null;
+
+    private static string Read(JsonElement row, params string[] names)
+    {
+        if (row.ValueKind != JsonValueKind.Object) return "—";
+        foreach (var name in names)
+            if (row.TryGetProperty(name, out var value))
+                return value.ValueKind == JsonValueKind.Null ? "—" : value.ToString();
+        return "—";
+    }
+
+    private static async Task<string> ReadError(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadAsStringAsync();
+        return string.IsNullOrWhiteSpace(body) ? $"Request failed ({(int)response.StatusCode})." : body.Trim('"');
+    }
+}
