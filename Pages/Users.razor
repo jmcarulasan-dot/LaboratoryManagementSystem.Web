@@ -4,195 +4,294 @@
 @inject IJSRuntime JS
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject ISnackbar Snackbar
-@inject IDialogService DialogService
 
-<div class="lms-page">
-    <div class="lms-page-header">
-        <div>
-            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">User Management</MudText>
-            <MudText Typo="Typo.h4" Class="lms-page-title">User Management</MudText>
-            <MudText Class="lms-page-subtitle">Manage student and administrator accounts.</MudText>
-        </div>
-        <div class="lms-page-actions">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Badge" OnClick="@(() => OpenStaffDialog(null))">+ Add Admin</MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.PersonAdd" OnClick="@(() => OpenStudentDialog(null))">+ Add Student</MudButton>
-        </div>
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h6">User Management</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Manage student and administrator accounts.</MudText>
     </div>
+    <MudStack Row="true" Spacing="2">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => OpenStaffDialog(null))">Add Admin</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => OpenStudentDialog(null))">Add Student</MudButton>
+    </MudStack>
+</MudStack>
 
-    @if (!string.IsNullOrWhiteSpace(_error))
-    {
-        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
-    }
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Dense="true" ShowCloseIcon="true" CloseIconClicked="@(() => _error = null)" Class="mb-4">@_error</MudAlert>
+}
 
-    <MudTabs Elevation="0" Rounded="true" Class="lms-tabs" @bind-ActivePanel="_activeTab">
-        <MudTabPanel Text="@($"Students ({_studentsCount})")" Class="lms-tab-panel">
-            @if (_studentsLoading)
-            {
-                <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
-            }
-            else
-            {
-                <MudPaper Class="lms-content-card" Elevation="0">
-                    <div class="lms-filter-row">
-                        <MudTextField @bind-Value="_studentSearch" Placeholder="Search name or Student ID" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-search-field" />
-                        <MudSelect T="string" @bind-Value="_studentStatusFilter" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
-                            <MudSelectItem Value="@("")">All</MudSelectItem>
-                            <MudSelectItem Value="@("Active")">Active</MudSelectItem>
-                            <MudSelectItem Value="@("Suspended")">Suspended</MudSelectItem>
-                            <MudSelectItem Value="@("Pending")">Pending approval</MudSelectItem>
-                        </MudSelect>
-                        <MudSelect T="string" @bind-Value="_studentCourseFilter" Label="Course" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
-                            <MudSelectItem Value="@("")">All</MudSelectItem>
-                            <MudSelectItem Value="@("BSIT")">BSIT</MudSelectItem>
-                            <MudSelectItem Value="@("BSA")">BSA</MudSelectItem>
-                            <MudSelectItem Value="@("BSBA")">BSBA</MudSelectItem>
-                            <MudSelectItem Value="@("BSHM")">BSHM</MudSelectItem>
-                            <MudSelectItem Value="@("BSCS")">BSCS</MudSelectItem>
-                        </MudSelect>
-                    </div>
+<MudTabs Elevation="0" Rounded="true" PanelClass="pt-4" @bind-ActivePanelIndex="_activeTab">
 
-                    @if (_filteredStudents.Count() == 0)
-                    {
-                        <div class="lms-empty-state">No students found.</div>
-                    }
-                    else
-                    {
-                        <MudTable Items="_pagedStudents" Dense="true" Hover="true" Elevation="0" Class="lms-table">
-                            <HeaderContent>
-                                <MudTh>STUDENT NO.</MudTh>
-                                <MudTh>NAME</MudTh>
-                                <MudTh>COURSE/YEAR</MudTh>
-                                <MudTh>STATUS</MudTh>
-                                <MudTh>REGISTERED</MudTh>
-                                <MudTh>ACTIONS</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd>@GetStudentNo(context)</MudTd>
-                                <MudTd>@GetStudentName(context)</MudTd>
-                                <MudTd>@GetCourseSection(context)</MudTd>
-                                <MudTd>@GetStatusChip(context)</MudTd>
-                                <MudTd>@GetRegisteredDate(context)</MudTd>
-                                <MudTd>
-                                    <div class="lms-actions-cell">
-                                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="lms-action-link" OnClick="@(() => OpenStudentDialog(context))">Edit</MudButton>
-                                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="lms-action-link" OnClick="@(() => ResetPassword(context))">Reset Password</MudButton>
-                                        @if (IsSuspended(context))
-                                        {
-                                            <MudButton Variant="Variant.Text" Color="Color.Success" Size="Size.Small" Class="lms-action-link" OnClick="@(() => SetSuspension(context, false))">Unsuspend</MudButton>
-                                        }
-                                        else
-                                        {
-                                            <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" Class="lms-action-link" OnClick="@(() => SetSuspension(context, true))">Suspend</MudButton>
-                                        }
-                                        <MudMenu>
-                                            <ActivatorContent>
-                                                <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" Class="lms-action-link lms-menu-trigger">
-                                                    <MudIcon Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" />
-                                                </MudButton>
-                                            </ActivatorContent>
-                                            <ChildContent>
-                                                <MudMenuItem OnClick="@(() => ResetMFA(context))">
-                                                    <MudIcon Icon="@Icons.Material.Outlined.Security" Size="Size.Small" Class="me-2" /> Reset MFA
-                                                </MudMenuItem>
-                                                <MudMenuItem OnClick="@(() => DeleteStudent(context))">
-                                                    <MudIcon Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Class="me-2" /> Delete
-                                                </MudMenuItem>
-                                            </ChildContent>
-                                        </MudMenu>
-                                    </div>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
-                        <div class="lms-pagination">
-                            <MudText Typo="Typo.caption" Class="lms-pagination-info">Showing @(_studentPageStart + 1)-@(_studentPageEnd) of @(_filteredStudents.Count()) entries</MudText>
-                            <MudPagination TotalItems="_filteredStudents.Count()" PageSize="@_studentPageSize" @bind-CurrentPage="@_studentPage" ShowFirstLast="false" ShowPrevNext="true" Class="lms-pagination-control" />
-                        </div>
-                    }
-                </MudPaper>
-            }
-        </MudTabPanel>
-        <MudTabPanel Text="@($"Administrators ({_adminsCount})")" Class="lms-tab-panel">
-            @if (_adminsLoading)
-            {
-                <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
-            }
-            else
-            {
-                <MudPaper Class="lms-content-card" Elevation="0">
-                    <div class="lms-filter-row">
-                        <MudTextField @bind-Value="_adminSearch" Placeholder="Search name or Company ID" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-search-field" />
-                    </div>
+    @* ===================== STUDENTS ===================== *@
+    <MudTabPanel Text="@($"Students ({_studentsCount})")">
+        @{
+            var students = _filteredStudents.ToList();
+            var studentPages = Math.Max(1, (int)Math.Ceiling(students.Count / (double)PageSize));
+            var studentRows = students.Skip((_studentPage - 1) * PageSize).Take(PageSize).ToList();
+            var studentFirst = students.Count == 0 ? 0 : (_studentPage - 1) * PageSize + 1;
+            var studentLast = Math.Min(_studentPage * PageSize, students.Count);
+        }
 
-                    @if (_filteredAdmins.Count() == 0)
+        <MudGrid Spacing="2" Class="mb-3">
+            <MudItem xs="12" md="5">
+                <MudTextField @bind-Value="StudentSearch" Immediate="true" Placeholder="Search by name or Student ID..."
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" md="2">
+                <MudSelect T="string" @bind-Value="StudentStatusFilter" Label="Status" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("")">All</MudSelectItem>
+                    <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                    <MudSelectItem Value="@("Suspended")">Suspended</MudSelectItem>
+                    <MudSelectItem Value="@("Pending")">Pending approval</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="6" md="2">
+                <MudSelect T="string" @bind-Value="StudentCourseFilter" Label="Course" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("")">All</MudSelectItem>
+                    @foreach (var c in Courses)
                     {
-                        <div class="lms-empty-state">No administrators found.</div>
+                        <MudSelectItem Value="@c">@c</MudSelectItem>
                     }
-                    else
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        <MudPaper Outlined="true" Class="rounded-lg overflow-hidden">
+            <MudTable Items="studentRows" Dense="true" Hover="true" Elevation="0" Loading="_studentsLoading" LoadingProgressColor="Color.Primary">
+                <HeaderContent>
+                    <MudTh Style="@_thStyle">STUDENT NO.</MudTh>
+                    <MudTh Style="@_thStyle">NAME</MudTh>
+                    <MudTh Style="@_thStyle">COURSE/YEAR</MudTh>
+                    <MudTh Style="@_thStyle">STATUS</MudTh>
+                    <MudTh Style="@_thStyle">REGISTERED</MudTh>
+                    <MudTh Style="@_thStyle">ACTIONS</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd Style="@_center" DataLabel="Student No.">@GetStudentNo(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Name">@GetStudentName(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Course/Year">@GetCourseSection(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Status">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@GetStatusColor(context)" Icon="@Icons.Material.Filled.Circle">@GetStatusLabel(context)</MudChip>
+                    </MudTd>
+                    <MudTd Style="@_center" DataLabel="Registered">@GetRegisteredDate(context)</MudTd>
+                    <MudTd Style="@_center">
+                        <MudStack Row="true" Spacing="1" Justify="Justify.Center" AlignItems="AlignItems.Center" Wrap="Wrap.NoWrap">
+                            <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => OpenStudentDialog(context))">Edit</MudLink>
+                            <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                            <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => ResetPassword(context))">Reset Password</MudLink>
+                            <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                            @if (IsSuspended(context))
+                            {
+                                <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => SetSuspension(context, false))">Unsuspend</MudLink>
+                            }
+                            else
+                            {
+                                <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => SetSuspension(context, true))">Suspend</MudLink>
+                            }
+                            <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" Color="Color.Primary" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                                <MudMenuItem Icon="@Icons.Material.Outlined.Security" OnClick="@(() => ResetMFA(context))">Reset MFA</MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="@(() => DeleteStudent(context))">Delete</MudMenuItem>
+                            </MudMenu>
+                        </MudStack>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No students found.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+
+            <MudDivider />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="pa-3">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@($"Showing {studentFirst}-{studentLast} of {students.Count} entries")</MudText>
+                <MudPagination Count="studentPages" @bind-Selected="_studentPage" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" />
+            </MudStack>
+        </MudPaper>
+    </MudTabPanel>
+
+    @* ===================== ADMINISTRATORS ===================== *@
+    <MudTabPanel Text="@($"Administrators ({_adminsCount})")">
+        @{
+            var admins = _filteredAdmins.ToList();
+            var adminPages = Math.Max(1, (int)Math.Ceiling(admins.Count / (double)PageSize));
+            var adminRows = admins.Skip((_adminPage - 1) * PageSize).Take(PageSize).ToList();
+            var adminFirst = admins.Count == 0 ? 0 : (_adminPage - 1) * PageSize + 1;
+            var adminLast = Math.Min(_adminPage * PageSize, admins.Count);
+        }
+
+        <MudGrid Spacing="2" Class="mb-3">
+            <MudItem xs="12" md="5">
+                <MudTextField @bind-Value="AdminSearch" Immediate="true" Placeholder="Search by name or Company ID..."
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+
+        <MudPaper Outlined="true" Class="rounded-lg overflow-hidden">
+            <MudTable Items="adminRows" Dense="true" Hover="true" Elevation="0" Loading="_adminsLoading" LoadingProgressColor="Color.Primary">
+                <HeaderContent>
+                    <MudTh Style="@_thStyle">COMPANY ID</MudTh>
+                    <MudTh Style="@_thStyle">NAME</MudTh>
+                    <MudTh Style="@_thStyle">EMAIL</MudTh>
+                    <MudTh Style="@_thStyle">CREATED</MudTh>
+                    <MudTh Style="@_thStyle">ACTIONS</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd Style="@_center" DataLabel="Company ID">@GetAdminCompanyId(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Name">@GetAdminName(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Email">@GetAdminEmail(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Created">@GetAdminCreated(context)</MudTd>
+                    <MudTd Style="@_center">
+                        <MudStack Row="true" Spacing="1" Justify="Justify.Center" AlignItems="AlignItems.Center" Wrap="Wrap.NoWrap">
+                            <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => OpenStaffDialog(context))">Edit</MudLink>
+                            <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                            <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => ViewProof(context))">View ID Proof</MudLink>
+                            <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                            <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => DeleteStaff(context))">Delete</MudLink>
+                        </MudStack>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No administrators found.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+
+            <MudDivider />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="pa-3">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@($"Showing {adminFirst}-{adminLast} of {admins.Count} entries")</MudText>
+                <MudPagination Count="adminPages" @bind-Selected="_adminPage" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" />
+            </MudStack>
+        </MudPaper>
+    </MudTabPanel>
+</MudTabs>
+
+@* ===================== STUDENT DIALOG ===================== *@
+<MudDialog @bind-Visible="_studentDialogOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(_studentDialogEditing ? "Edit Student" : "Add Student")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_studentNo" Label="Student No." Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_studentFullName" Label="Full Name" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect T="string" @bind-Value="_studentCourse" Label="Course" Variant="Variant.Outlined">
+                    @foreach (var c in Courses)
                     {
-                        <MudTable Items="_pagedAdmins" Dense="true" Hover="true" Elevation="0" Class="lms-table">
-                            <HeaderContent>
-                                <MudTh>COMPANY ID</MudTh>
-                                <MudTh>NAME</MudTh>
-                                <MudTh>EMAIL</MudTh>
-                                <MudTh>CREATED</MudTh>
-                                <MudTh>ACTIONS</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd>@GetAdminCompanyId(context)</MudTd>
-                                <MudTd>@GetAdminName(context)</MudTd>
-                                <MudTd>@GetAdminEmail(context)</MudTd>
-                                <MudTd>@GetAdminCreated(context)</MudTd>
-                                <MudTd>
-                                    <div class="lms-actions-cell">
-                                        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="lms-action-link" OnClick="@(() => OpenStaffDialog(context))">Edit</MudButton>
-                                        <MudButton Variant="Variant.Text" Color="Color.Default" Size="Size.Small" Class="lms-action-link" OnClick="@(() => ViewProof(context))">View ID Proof</MudButton>
-                                        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" Class="lms-action-link" OnClick="@(() => DeleteStaff(context))">Delete</MudButton>
-                                    </div>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
-                        <div class="lms-pagination">
-                            <MudText Typo="Typo.caption" Class="lms-pagination-info">Showing @(_adminPageStart + 1)-@(_adminPageEnd) of @(_filteredAdmins.Count()) entries</MudText>
-                            <MudPagination TotalItems="_filteredAdmins.Count()" PageSize="@_adminPageSize" @bind-CurrentPage="@_adminPage" ShowFirstLast="false" ShowPrevNext="true" Class="lms-pagination-control" />
-                        </div>
+                        <MudSelectItem Value="@c">@c</MudSelectItem>
                     }
-                </MudPaper>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect T="string" @bind-Value="_studentYear" Label="Year" Variant="Variant.Outlined">
+                    @foreach (var y in Years)
+                    {
+                        <MudSelectItem Value="@y">@y</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudTextField @bind-Value="_studentSection" Label="Section" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_studentEmail" Label="Gmail" Variant="Variant.Outlined" InputType="InputType.Email" Required="true" />
+            </MudItem>
+            @if (!_studentDialogEditing)
+            {
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_studentPassword" Label="Temporary Password" Variant="Variant.Outlined" InputType="InputType.Password" Required="true" />
+                </MudItem>
             }
-        </MudTabPanel>
-    </MudTabs>
-</div>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseStudentDialog">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_studentSaving" OnClick="SaveStudent">
+            @(_studentSaving ? "Saving..." : "Save")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@* ===================== STAFF DIALOG ===================== *@
+<MudDialog @bind-Visible="_staffDialogOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(_staffDialogEditing ? "Edit Administrator" : "Add Administrator")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_staffCompanyId" Label="Company ID" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_staffFullName" Label="Full Name" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_staffEmail" Label="Gmail" Variant="Variant.Outlined" InputType="InputType.Email" Required="true" />
+            </MudItem>
+            @if (!_staffDialogEditing)
+            {
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_staffPassword" Label="Temporary Password" Variant="Variant.Outlined" InputType="InputType.Password" Required="true" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudText Typo="Typo.subtitle2" Class="mb-1">School / Employee ID proof (JPG, PNG, PDF, max 5 MB)</MudText>
+                    <InputFile OnChange="SelectProof" accept=".jpg,.jpeg,.png,.pdf" />
+                    @if (!string.IsNullOrEmpty(_staffProofFileName))
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Success" Class="mt-1">Selected: @_staffProofFileName</MudText>
+                    }
+                </MudItem>
+            }
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseStaffDialog">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_staffSaving" OnClick="SaveStaff">
+            @(_staffSaving ? "Saving..." : "Save")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
+    private static readonly string[] Courses = { "BSIT", "BSA", "BSBA", "BSHM", "BSCS" };
+    private static readonly string[] Years = { "1st Year", "2nd Year", "3rd Year", "4th Year" };
+    private readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+
+    private const int PageSize = 5;
+    private const string _thStyle = "background-color: var(--mud-palette-primary-hover); color: var(--mud-palette-primary); font-weight: 600; text-align: center;";
+    private const string _center = "text-align: center;";
+
     // Student state
     private List<JsonElement> _students = new();
     private List<JsonElement> _pendingStudents = new();
     private string _studentSearch = "";
     private string _studentStatusFilter = "";
     private string _studentCourseFilter = "";
+    private string StudentSearch { get => _studentSearch; set { _studentSearch = value; _studentPage = 1; } }
+    private string StudentStatusFilter { get => _studentStatusFilter; set { _studentStatusFilter = value; _studentPage = 1; } }
+    private string StudentCourseFilter { get => _studentCourseFilter; set { _studentCourseFilter = value; _studentPage = 1; } }
     private int _studentPage = 1;
-    private int _studentPageSize = 5;
     private bool _studentsLoading = true;
     private int _studentsCount => _students.Count;
     private IEnumerable<JsonElement> _filteredStudents => _students
         .Where(s => string.IsNullOrWhiteSpace(_studentSearch) || s.ToString().Contains(_studentSearch, StringComparison.OrdinalIgnoreCase))
         .Where(s => string.IsNullOrWhiteSpace(_studentStatusFilter) || GetStudentStatus(s).Equals(_studentStatusFilter, StringComparison.OrdinalIgnoreCase))
         .Where(s => string.IsNullOrWhiteSpace(_studentCourseFilter) || GetCourse(s).StartsWith(_studentCourseFilter, StringComparison.OrdinalIgnoreCase));
-    private IEnumerable<JsonElement> _pagedStudents => _filteredStudents.Skip((_studentPage - 1) * _studentPageSize).Take(_studentPageSize);
-    private int _studentPageStart => (_studentPage - 1) * _studentPageSize;
-    private int _studentPageEnd => Math.Min(_studentPage * _studentPageSize, _filteredStudents.Count());
 
     // Admin state
     private List<JsonElement> _admins = new();
     private string _adminSearch = "";
+    private string AdminSearch { get => _adminSearch; set { _adminSearch = value; _adminPage = 1; } }
     private int _adminPage = 1;
-    private int _adminPageSize = 5;
     private bool _adminsLoading = true;
     private int _adminsCount => _admins.Count;
     private IEnumerable<JsonElement> _filteredAdmins => _admins
         .Where(a => string.IsNullOrWhiteSpace(_adminSearch) || a.ToString().Contains(_adminSearch, StringComparison.OrdinalIgnoreCase));
-    private IEnumerable<JsonElement> _pagedAdmins => _filteredAdmins.Skip((_adminPage - 1) * _adminPageSize).Take(_adminPageSize);
-    private int _adminPageStart => (_adminPage - 1) * _adminPageSize;
-    private int _adminPageEnd => Math.Min(_adminPage * _adminPageSize, _filteredAdmins.Count());
 
     // Dialogs
     private bool _studentDialogOpen;
@@ -545,14 +644,12 @@
     private void LoadCourseSection(string value)
     {
         var parts = value.Split(" - ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        var courses = new[] { "BSIT", "BSA", "BSBA", "BSHM", "BSCS" };
-        var years = new[] { "1st Year", "2nd Year", "3rd Year", "4th Year" };
-        if (parts.Length > 0 && courses.Contains(parts[0], StringComparer.OrdinalIgnoreCase))
+        if (parts.Length > 0 && Courses.Contains(parts[0], StringComparer.OrdinalIgnoreCase))
         {
-            _studentCourse = courses.First(x => x.Equals(parts[0], StringComparison.OrdinalIgnoreCase));
-            if (parts.Length > 1 && years.Contains(parts[1], StringComparer.OrdinalIgnoreCase))
+            _studentCourse = Courses.First(x => x.Equals(parts[0], StringComparison.OrdinalIgnoreCase));
+            if (parts.Length > 1 && Years.Contains(parts[1], StringComparer.OrdinalIgnoreCase))
             {
-                _studentYear = years.First(x => x.Equals(parts[1], StringComparison.OrdinalIgnoreCase));
+                _studentYear = Years.First(x => x.Equals(parts[1], StringComparison.OrdinalIgnoreCase));
                 _studentSection = parts.Length > 2 ? string.Join(" - ", parts.Skip(2)) : "";
             }
             else { _studentYear = "1st Year"; _studentSection = string.Join(" - ", parts.Skip(1)); }
@@ -572,17 +669,16 @@
     private string GetStudentNo(JsonElement row) => Read(row, "studentNo", "StudentNo");
     private string GetStudentName(JsonElement row) => Read(row, "fullName", "FullName");
     private string GetCourseSection(JsonElement row) => Read(row, "courseSection", "CourseSection");
-    private string GetStatusChip(JsonElement row)
+
+    private string GetStatusLabel(JsonElement row) => GetStudentStatus(row) == "Pending" ? "Pending approval" : GetStudentStatus(row);
+    private Color GetStatusColor(JsonElement row) => GetStudentStatus(row) switch
     {
-        if (IsPendingApproval(row)) return "<span class=\"lms-chip lms-chip-pending\">Pending approval</span>";
-        if (IsSuspended(row)) return "<span class=\"lms-chip lms-chip-suspended\">Suspended</span>";
-        return "<span class=\"lms-chip lms-chip-active\">Active</span>";
-    }
-    private string GetRegisteredDate(JsonElement row)
-    {
-        var val = Read(row, "createdAt", "CreatedAt", "registeredAt", "RegisteredAt");
-        return FormatDate(val);
-    }
+        "Pending" => Color.Warning,
+        "Suspended" => Color.Error,
+        _ => Color.Success
+    };
+
+    private string GetRegisteredDate(JsonElement row) => FormatDate(Read(row, "createdAt", "CreatedAt", "registeredAt", "RegisteredAt"));
     private string GetAdminCompanyId(JsonElement row) => Read(row, "companyID", "CompanyID");
     private string GetAdminName(JsonElement row) => Read(row, "fullName", "FullName");
     private string GetAdminEmail(JsonElement row) => Read(row, "email", "Email");
