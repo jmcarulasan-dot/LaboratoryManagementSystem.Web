@@ -3,82 +3,91 @@
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject ISnackbar Snackbar
 
-<div class="lms-page">
-    <div class="lms-page-header">
-        <div>
-            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">Log Management</MudText>
-            <MudText Typo="Typo.h4" Class="lms-page-title">Log Management</MudText>
-            <MudText Class="lms-page-subtitle">Review and export all system activity.</MudText>
-        </div>
-        <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Download" OnClick="ExportLogs">Export</MudButton>
+@{
+    var logs = _filteredLogs.ToList();
+    var pageCount = Math.Max(1, (int)Math.Ceiling(logs.Count / (double)PageSize));
+    var rows = logs.Skip((_logPage - 1) * PageSize).Take(PageSize).ToList();
+    var first = logs.Count == 0 ? 0 : (_logPage - 1) * PageSize + 1;
+    var last = Math.Min(_logPage * PageSize, logs.Count);
+}
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h6">Log Management</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Review and export all system activity.</MudText>
     </div>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Download" OnClick="ExportLogs">Export</MudButton>
+</MudStack>
 
-    @if (!string.IsNullOrWhiteSpace(_error))
-    {
-        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
-    }
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Dense="true" ShowCloseIcon="true" CloseIconClicked="@(() => _error = null)" Class="mb-4">@_error</MudAlert>
+}
 
-    @if (_loading)
-    {
-        <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
-    }
-    else
-    {
-        <MudPaper Class="lms-content-card" Elevation="0">
-            <div class="lms-filter-row">
-                <MudTextField @bind-Value=_search Placeholder="Search logs..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-search-field" />
-                <MudSelect T="string" @bind-Value=_actionFilter Label="Action" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
-                    <MudSelectItem Value="@("")">All</MudSelectItem>
-                    @foreach (var action in _actions)
-                    {
-                        <MudSelectItem Value="@action">@action</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudSelect T="string" @bind-Value=_userFilter Label="User" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
-                    <MudSelectItem Value="@("")">All</MudSelectItem>
-                    @foreach (var user in _users)
-                    {
-                        <MudSelectItem Value="@user">@user</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudSelect T="string" @bind-Value=_dateFilter Label="Date Range" Variant="Variant.Outlined" Margin="Margin.Dense" Class="lms-filter-select">
-                    <MudSelectItem Value="@("Today")">Today</MudSelectItem>
-                    <MudSelectItem Value="@("This Week")">This Week</MudSelectItem>
-                    <MudSelectItem Value="@("This Month")">This Month</MudSelectItem>
-                    <MudSelectItem Value="@("All")">All Time</MudSelectItem>
-                </MudSelect>
-            </div>
-
-            @if (_filteredLogs.Count() == 0)
+<MudGrid Spacing="2" Class="mb-3">
+    <MudItem xs="12" md="5">
+        <MudTextField @bind-Value="Search" Immediate="true" Placeholder="Search logs..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+    </MudItem>
+    <MudItem xs="6" md="2">
+        <MudSelect T="string" @bind-Value="ActionFilter" Label="Action" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <MudSelectItem Value="@("")">All</MudSelectItem>
+            @foreach (var action in _actions)
             {
-                <div class="lms-empty-state">No logs found.</div>
+                <MudSelectItem Value="@action">@action</MudSelectItem>
             }
-            else
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="6" md="2">
+        <MudSelect T="string" @bind-Value="UserFilter" Label="User" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <MudSelectItem Value="@("")">All</MudSelectItem>
+            @foreach (var user in _users)
             {
-                <MudTable Items="_pagedLogs" Dense="true" Hover="true" Elevation="0" Class="lms-table">
-                    <HeaderContent>
-                        <MudTh>DATE & TIME</MudTh>
-                        <MudTh>USER</MudTh>
-                        <MudTh>ACTION</MudTh>
-                        <MudTh>DETAILS</MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd>@GetFormattedDate(context)</MudTd>
-                        <MudTd>@GetUser(context)</MudTd>
-                        <MudTd>@GetAction(context)</MudTd>
-                        <MudTd>@GetDetail(context)</MudTd>
-                    </RowTemplate>
-                </MudTable>
-                <div class="lms-pagination">
-                    <MudText Typo="Typo.caption" Class="lms-pagination-info">Showing @(_logPageStart + 1)-@(_logPageEnd) of @(_filteredLogs.Count()) logs</MudText>
-                    <MudPagination TotalItems="_filteredLogs.Count()" PageSize="@_logPageSize" @bind-CurrentPage="@_logPage" ShowFirstLast="false" ShowPrevNext="true" Class="lms-pagination-control" />
-                </div>
+                <MudSelectItem Value="@user">@user</MudSelectItem>
             }
-        </MudPaper>
-    }
-</div>
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" md="3">
+        <MudSelect T="string" @bind-Value="DateFilter" Label="Date" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <MudSelectItem Value="@("Today")">Today</MudSelectItem>
+            <MudSelectItem Value="@("This Week")">This Week</MudSelectItem>
+            <MudSelectItem Value="@("This Month")">This Month</MudSelectItem>
+            <MudSelectItem Value="@("All")">All Time</MudSelectItem>
+        </MudSelect>
+    </MudItem>
+</MudGrid>
+
+<MudPaper Outlined="true" Class="rounded-lg overflow-hidden">
+    <MudTable Items="rows" Dense="true" Hover="true" Elevation="0" Loading="_loading" LoadingProgressColor="Color.Primary">
+        <HeaderContent>
+            <MudTh Style="@_thStyle">DATE &amp; TIME</MudTh>
+            <MudTh Style="@_thStyle">USER</MudTh>
+            <MudTh Style="@_thStyle">ACTION</MudTh>
+            <MudTh Style="@_thStyle">DETAILS</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Date &amp; Time">@GetFormattedDate(context)</MudTd>
+            <MudTd DataLabel="User">@GetUser(context)</MudTd>
+            <MudTd DataLabel="Action">@GetAction(context)</MudTd>
+            <MudTd DataLabel="Details">@GetDetail(context)</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No logs found.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+
+    <MudDivider />
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="pa-3">
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@($"Showing {first}-{last} of {logs.Count} entries")</MudText>
+        <MudPagination Count="pageCount" @bind-Selected="_logPage" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" />
+    </MudStack>
+</MudPaper>
 
 @code {
+    private const int PageSize = 10;
+    private const string _thStyle = "background-color: var(--mud-palette-primary-hover); color: var(--mud-palette-primary); font-weight: 600;";
+
     private List<JsonElement> _logs = new();
     private List<string> _actions = new();
     private List<string> _users = new();
@@ -86,8 +95,11 @@
     private string _actionFilter = "";
     private string _userFilter = "";
     private string _dateFilter = "This Week";
+    private string Search { get => _search; set { _search = value; _logPage = 1; } }
+    private string ActionFilter { get => _actionFilter; set { _actionFilter = value; _logPage = 1; } }
+    private string UserFilter { get => _userFilter; set { _userFilter = value; _logPage = 1; } }
+    private string DateFilter { get => _dateFilter; set { _dateFilter = value; _logPage = 1; } }
     private int _logPage = 1;
-    private int _logPageSize = 10;
     private bool _loading = true;
     private string? _error;
 
@@ -96,10 +108,6 @@
         .Where(l => string.IsNullOrWhiteSpace(_actionFilter) || GetAction(l).Equals(_actionFilter, StringComparison.OrdinalIgnoreCase))
         .Where(l => string.IsNullOrWhiteSpace(_userFilter) || GetUser(l).Equals(_userFilter, StringComparison.OrdinalIgnoreCase))
         .Where(l => FilterByDate(l));
-
-    private IEnumerable<JsonElement> _pagedLogs => _filteredLogs.Skip((_logPage - 1) * _logPageSize).Take(_logPageSize);
-    private int _logPageStart => (_logPage - 1) * _logPageSize;
-    private int _logPageEnd => Math.Min(_logPage * _logPageSize, _filteredLogs.Count());
 
     protected override async Task OnInitializedAsync() => await LoadLogs();
 
@@ -154,7 +162,7 @@
     private string GetFormattedDate(JsonElement log)
     {
         var dt = GetDateTime(log);
-        return dt.HasValue ? dt.Value.ToString("MMM d, yyyy h:mm tt") : "—";
+        return dt.HasValue ? dt.Value.ToString("MMM d, h:mm tt") : "—";
     }
     private DateTime? GetDateTime(JsonElement log)
     {

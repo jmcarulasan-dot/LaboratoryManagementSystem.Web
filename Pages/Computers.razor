@@ -147,7 +147,7 @@
     private string? _error;
 
     private IEnumerable<JsonElement> _filteredPCs => _pcs
-        .Where(p => _selectedRoomFilter == "All" || GetRoomName(p).Equals(_selectedRoomFilter, StringComparison.OrdinalIgnoreCase))
+
         .Where(p => string.IsNullOrWhiteSpace(_search) || GetPCName(p).Contains(_search, StringComparison.OrdinalIgnoreCase))
         .Where(p => string.IsNullOrWhiteSpace(_statusFilter) || GetStatusLabel(p).Equals(_statusFilter, StringComparison.OrdinalIgnoreCase));
 

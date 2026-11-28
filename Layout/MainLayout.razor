@@ -11,7 +11,7 @@
     <MudAppBar Elevation="0" Class="border-b">
         <MudText Typo="Typo.h6">@_pageTitle</MudText>
         <MudSpacer />
-        <MudIconButton Icon="@Icons.Material.Outlined.Search" Size="Size.Small" AriaLabel="Search" />
+        
         <MudBadge Content="@_notificationCount" Color="Color.Error" Overlap="true" Class="mx-3">
             <MudIconButton Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Small"
                            AriaLabel="Notifications" OnClick="NavigateToNotifications" />
@@ -24,8 +24,8 @@
             <MudStack Spacing="4">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
                     <MudAvatar Rounded="true" Size="Size.Large" Class="mud-background">
-                        <MudImage Src="aclc_logo.png" Alt="ACLC Logo" ObjectFit="ObjectFit.Contain" Class="pa-1" />
-                    </MudAvatar>
+                        <MudImage Src="aclc_logo.png" Alt="ACLC Logo" ObjectFit="ObjectFit.Contain" Width="48" Height="48" />                    
+                        </MudAvatar>
                     <MudStack Spacing="0">
                         <MudText Typo="Typo.subtitle1" Color="Color.Inherit" Style="font-weight:700;">Software Lab</MudText>
                         <MudText Typo="Typo.caption" Color="Color.Inherit">Admin Portal</MudText>
@@ -39,8 +39,8 @@
                         <MudNavLink Href="/users" Icon="@Icons.Material.Outlined.PeopleAlt">User Management</MudNavLink>
                         <MudNavLink Href="/computers" Icon="@Icons.Material.Outlined.Computer">Computer Management</MudNavLink>
                         <MudNavLink Href="/logs" Icon="@Icons.Material.Outlined.ReceiptLong">Log Management</MudNavLink>
+                        <MudNavLink Href="/sessions" Icon="@Icons.Material.Outlined.Schedule">Lab Sessions</MudNavLink>
                         <MudNavLink Href="/reports" Icon="@Icons.Material.Outlined.BarChart">Reports</MudNavLink>
-                        <MudNavLink Href="/notifications" Icon="@Icons.Material.Outlined.Notifications">Notifications</MudNavLink>
                         <MudNavLink Href="/vouchers" Icon="@Icons.Material.Outlined.ConfirmationNumber">Vouchers</MudNavLink>
                     </MudNavMenu>
                 </MudStack>

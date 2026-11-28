@@ -4,72 +4,91 @@
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject ISnackbar Snackbar
 
-<div class="lms-page">
-    <div class="lms-page-header">
-        <div>
-            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">Settings</MudText>
-            <MudText Typo="Typo.h4" Class="lms-page-title">Settings</MudText>
-            <MudText Class="lms-page-subtitle">Manage your administrator profile and sign-in password.</MudText>
-        </div>
-    </div>
-
-    @if (_loading)
-    {
-        <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
-    }
-    else if (!string.IsNullOrWhiteSpace(_error))
-    {
-        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
-    }
-    else
-    {
-        <MudPaper Class="lms-content-card" Elevation="0">
-            <div class="lms-card-header">
-                <div>
-                    <MudText Typo="Typo.h6" Class="lms-card-title">Admin Profile</MudText>
-                    <MudText Class="lms-card-subtitle">Update the details associated with your administrator account.</MudText>
-                </div>
-            </div>
-            <div class="lms-profile-header">
-                <MudAvatar Size="Size.Large" Class="lms-profile-avatar-large">
-                    @if (!string.IsNullOrWhiteSpace(_photoDataUrl))
-                    {
-                        <MudImage Src="@_photoDataUrl" Alt="Admin profile photo" />
-                    }
-                    else { @GetInitials() }
-                </MudAvatar>
-                <div>
-                    <MudText Typo="Typo.subtitle1">Profile Picture</MudText>
-                    <MudText Typo="Typo.caption" Class="lms-muted">JPG or PNG, up to 5 MB.</MudText>
-                    <InputFile OnChange="UploadPhoto" accept=".jpg,.jpeg,.png" Class="lms-file-input" />
-                </div>
-            </div>
-            <MudGrid Spacing="2" Class="lms-profile-form">
-                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_companyId" Label="Company ID" Variant="Variant.Outlined" Required="true" /></MudItem>
-                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_fullName" Label="Full Name" Variant="Variant.Outlined" Required="true" /></MudItem>
-                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_email" Label="Gmail Address" Variant="Variant.Outlined" Required="true" /></MudItem>
-            </MudGrid>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_savingProfile" OnClick="SaveProfile" Class="lms-save-btn">@(_savingProfile ? "Saving…" : "Save Profile")</MudButton>
-        </MudPaper>
-
-        <MudPaper Class="lms-content-card" Elevation="0">
-            <div class="lms-card-header">
-                <div>
-                    <MudText Typo="Typo.h6" Class="lms-card-title">Change Password</MudText>
-                    <MudText Class="lms-card-subtitle">Choose at least 8 characters, including uppercase and lowercase letters.</MudText>
-                </div>
-            </div>
-            <MudForm @ref="_form">
-                <MudTextField @bind-Value="_currentPassword" Label="Current Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudTextField @bind-Value="_newPassword" Label="New Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
-                <MudTextField @bind-Value="_confirmPassword" Label="Confirm New Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_savingPassword" OnClick="ChangePassword" Class="lms-save-btn mt-4">
-                    @(_savingPassword ? "Saving…" : "Update Password")
-                </MudButton>
-            </MudForm>
-        </MudPaper>
-    }
+<div class="mb-4">
+    <MudText Typo="Typo.h6">Settings</MudText>
+    <MudText Typo="Typo.caption" Color="Color.Secondary">Manage your administrator profile and sign-in password.</MudText>
 </div>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Dense="true" ShowCloseIcon="true" CloseIconClicked="@(() => _error = null)" Class="mb-4">@_error</MudAlert>
+}
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+}
+else if (_profile.ValueKind == JsonValueKind.Object)
+{
+    <MudGrid Spacing="3">
+
+        @* ===================== ADMIN PROFILE ===================== *@
+        <MudItem xs="12" md="7">
+            <MudPaper Outlined="true" Class="pa-4 rounded-lg">
+                <MudText Typo="Typo.subtitle1"><b>Admin Profile</b></MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-4">Update the details associated with your administrator account.</MudText>
+
+                <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Class="mb-4">
+                    <MudAvatar Size="Size.Large" Color="Color.Primary" Variant="Variant.Outlined">
+                        @if (!string.IsNullOrWhiteSpace(_photoDataUrl))
+                        {
+                            <MudImage Src="@_photoDataUrl" Alt="Admin profile photo" />
+                        }
+                        else
+                        {
+                            @GetInitials()
+                        }
+                    </MudAvatar>
+                    <div>
+                        <MudText Typo="Typo.subtitle2">Profile Picture</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-1">JPG or PNG, up to 5 MB.</MudText>
+                        <InputFile OnChange="UploadPhoto" accept=".jpg,.jpeg,.png" />
+                    </div>
+                </MudStack>
+
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_companyId" Label="Company ID" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_fullName" Label="Full Name" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_email" Label="Gmail Address" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_savingProfile" OnClick="SaveProfile">
+                        @(_savingProfile ? "Saving…" : "Save Profile")
+                    </MudButton>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+
+        @* ===================== CHANGE PASSWORD ===================== *@
+        <MudItem xs="12" md="5">
+            <MudPaper Outlined="true" Class="pa-4 rounded-lg">
+                <MudText Typo="Typo.subtitle1"><b>Change Password</b></MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-4">Choose at least 8 characters, including uppercase and lowercase letters.</MudText>
+
+                <MudForm @ref="_form">
+                    <MudStack Spacing="2">
+                        <MudTextField @bind-Value="_currentPassword" Label="Current Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        <MudTextField @bind-Value="_newPassword" Label="New Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        <MudTextField @bind-Value="_confirmPassword" Label="Confirm New Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudStack>
+                </MudForm>
+
+                <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_savingPassword" OnClick="ChangePassword">
+                        @(_savingPassword ? "Saving…" : "Update Password")
+                    </MudButton>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
 
 @code {
     private MudForm? _form;
@@ -155,7 +174,8 @@
     private string GetInitials()
     {
         var parts = _fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length > 1 ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant() : (parts.FirstOrDefault() ?? "A")[..1].ToUpperInvariant();
+        if (parts.Length == 0) return "A";
+        return parts.Length > 1 ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant() : parts[0][..1].ToUpperInvariant();
     }
 
     private async Task SaveProfile()
@@ -198,6 +218,11 @@
         if (_newPassword != _confirmPassword)
         {
             Snackbar.Add("The new password and confirmation do not match.", Severity.Error);
+            return;
+        }
+        if (_newPassword.Length < 8 || !_newPassword.Any(char.IsUpper) || !_newPassword.Any(char.IsLower))
+        {
+            Snackbar.Add("Use at least 8 characters, including uppercase and lowercase letters.", Severity.Warning);
             return;
         }
 

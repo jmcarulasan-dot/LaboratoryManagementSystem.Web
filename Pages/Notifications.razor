@@ -3,145 +3,165 @@
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject ISnackbar Snackbar
 
-<div class="lms-page">
-    <div class="lms-page-header">
-        <div>
-            <MudText Typo="Typo.h6" Class="lms-page-eyebrow">Notifications</MudText>
-            <MudText Typo="Typo.h4" Class="lms-page-title">Notifications</MudText>
-            <MudText Class="lms-page-subtitle">System alerts and what you need to do next.</MudText>
-        </div>
-    </div>
+@{
+    var unreadCount = _notifications.Count(n => !IsRead(n));
+    var groups = _groupedNotifications;
+}
 
-    @if (!string.IsNullOrWhiteSpace(_error))
-    {
-        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">@_error</MudAlert>
-    }
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Dense="true" ShowCloseIcon="true" CloseIconClicked="@(() => _error = null)" Class="mb-4">@_error</MudAlert>
+}
 
-    @if (_loading)
-    {
-        <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" />
-    }
-    else
-    {
-        <div class="lms-filter-chips">
-            @foreach (var filter in _filters)
+<MudPaper Outlined="true" Class="rounded-lg overflow-hidden">
+
+    @* ---------- Header ---------- *@
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="px-4 py-3">
+        <MudText Typo="Typo.h6">Notifications</MudText>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Disabled="@(unreadCount == 0)" OnClick="MarkAllRead">Mark all as read</MudButton>
+    </MudStack>
+    <MudDivider />
+
+    @* ---------- Tabs + filter icon ---------- *@
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.NoWrap" Class="px-4">
+        <MudTabs Elevation="0" PanelClass="pa-0" @bind-ActivePanelIndex="_tab">
+            <MudTabPanel Text="All" />
+            <MudTabPanel Text="@($"Unread ({unreadCount})")" />
+        </MudTabs>
+        <MudMenu Icon="@Icons.Material.Outlined.FilterAlt" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+            @foreach (var type in _typeFilters)
             {
-                var isSelected = _selectedFilter == filter;
-                <MudChip T="string" Variant="@(isSelected ? Variant.Filled : Variant.Outlined)" Color="@(isSelected ? Color.Error : Color.Default)" OnClick="@(() => SetFilter(filter))" Class="lms-filter-chip">@filter</MudChip>
+                <MudMenuItem Icon="@(_typeFilter == type ? Icons.Material.Filled.Check : null)" OnClick="@(() => SetTypeFilter(type))">@type</MudMenuItem>
             }
-        </div>
+        </MudMenu>
+    </MudStack>
+    <MudDivider />
 
-        <div class="lms-notifications-layout">
-            <div class="lms-notifications-list">
-                @if (_filteredNotifications.Count() == 0)
+    @* ---------- List ---------- *@
+    <div class="pa-4">
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (groups.Length == 0)
+        {
+            <MudStack AlignItems="AlignItems.Center" Spacing="1" Class="pa-6">
+                <MudIcon Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Large" Color="Color.Secondary" />
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@(_tab == 1 ? "No unread notifications." : "No notifications.")</MudText>
+            </MudStack>
+        }
+        else
+        {
+            @foreach (var group in groups)
+            {
+                <MudText Typo="Typo.overline" Color="Color.Secondary" Class="mb-1 d-block">@group.Key</MudText>
+                @foreach (var notif in group)
                 {
-                    <div class="lms-empty-state">No notifications.</div>
-                }
-                else
-                {
-                    @foreach (var group in _groupedNotifications)
-                    {
-                        <div class="lms-notification-group">
-                            <div class="lms-group-header">@group.Key</div>
-                            @foreach (var notif in group)
-                            {
-                                var isSelected = _selectedNotification != null && _selectedNotification.Value.TryGetProperty("notificationID", out var selId) && int.TryParse(selId.GetString(), out var selIdVal) && selIdVal == GetNotificationId(notif);
-                                <div class="@($"lms-notification-item { (isSelected ? "selected" : "") }")" @onclick="@(() => SelectNotification(notif))">
-                                    <div class="lms-notification-icon @GetIconClass(notif)">
-                                        <MudIcon Icon="@GetIcon(notif)" Size="Size.Small" />
-                                    </div>
-                                    <div class="lms-notification-content">
-                                        <div class="lms-notification-title">@GetTitle(notif)</div>
-                                        <div class="lms-notification-summary">@GetSummary(notif)</div>
-                                    </div>
-                                    <div class="lms-notification-time">@GetTime(notif)</div>
-                                </div>
-                            }
-                        </div>
-                    }
-                }
-            </div>
+                    var unread = !IsRead(notif);
+                    <MudPaper Outlined="true" Class="pa-3 mb-2 rounded-lg cursor-pointer" @onclick="@(() => OpenDetails(notif))">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Wrap="Wrap.NoWrap">
+                            <MudBadge Dot="true" Color="Color.Primary" Visible="@unread" Overlap="true">
+                                <MudAvatar Color="@GetTypeColor(notif)" Variant="Variant.Outlined">
+                                    <MudIcon Icon="@GetIcon(notif)" Size="Size.Small" />
+                                </MudAvatar>
+                            </MudBadge>
 
-            <div class="lms-notification-detail">
-                @if (_selectedNotification == null)
-                {
-                    <div class="lms-detail-placeholder">
-                        <MudIcon Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Large" Color="Color.Default" Class="lms-placeholder-icon" />
-                        <div class="lms-placeholder-text">Select a notification to view details</div>
-                    </div>
-                }
-                else
-                {
-                    var notif = _selectedNotification.Value;
-                    <div class="lms-detail-content">
-                        <div class="lms-detail-header">
-                            <span class="@($"lms-chip lms-detail-status {GetStatusClass(notif)}")">@GetStatus(notif)</span>
-                            <div>
-                                <div class="lms-detail-title">@GetTitle(notif)</div>
-                                <div class="lms-detail-meta">
-                                    <span>@GetRoom(notif)</span>
-                                    <span>@GetDate(notif)</span>
-                                    <span>Detected by: @GetDetectedBy(notif)</span>
-                                </div>
+                            <div style="flex: 1; min-width: 0;">
+                                <MudText Typo="Typo.body2">
+                                    <b>@GetTitle(notif)</b> @GetSummary(notif)
+                                </MudText>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@GetRelativeTime(notif)</MudText>
                             </div>
-                        </div>
 
-                        <div class="lms-detail-section">
-                            <div class="lms-detail-section-title">What happened</div>
-                            <div class="lms-detail-section-text">@GetWhatHappened(notif)</div>
-                        </div>
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@GetStatusColor(notif)">@GetStatus(notif)</MudChip>
 
-                        <div class="lms-detail-section">
-                            <div class="lms-detail-section-title">Why was the PC flagged?</div>
-                            <div class="lms-detail-section-text">
-                                The system detected an issue with this computer during a student session. 
-                                Common reasons include: hardware failure reports, unauthorized software detection, 
-                                or the student reporting a problem via the lab PC interface.
+                            <div @onclick:stopPropagation="true">
+                                <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                                    <MudMenuItem Icon="@Icons.Material.Outlined.Visibility" OnClick="@(() => OpenDetails(notif))">View Details</MudMenuItem>
+                                    <MudMenuItem Icon="@Icons.Material.Outlined.CheckCircle" OnClick="@(() => MarkResolved(notif))">Mark as Resolved</MudMenuItem>
+                                </MudMenu>
                             </div>
-                        </div>
-
-                        <div class="lms-detail-section">
-                            <div class="lms-detail-section-title">What happens next</div>
-                            <div class="lms-detail-section-text">
-                                Once marked as resolved, the computer will return to Available status. 
-                                The student who reported the issue will be notified. 
-                                If the issue persists, create a maintenance ticket.
-                            </div>
-                        </div>
-
-                        <div class="lms-info-box">
-                            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" Class="me-2" />
-                            <span>Students can report PC issues directly from the lab computer lock screen using the "Report Issue" button.</span>
-                        </div>
-
-                        <div class="lms-detail-actions">
-                            <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Outlined.CheckCircle" OnClick="MarkResolved">Mark as Resolved</MudButton>
-                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Computer" OnClick="ViewComputer">View Computer</MudButton>
-                            <MudButton Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Outlined.Email" OnClick="ContactStudent">Contact Student</MudButton>
-                        </div>
-                    </div>
+                        </MudStack>
+                    </MudPaper>
                 }
-            </div>
-        </div>
-    }
-</div>
+            }
+        }
+    </div>
+</MudPaper>
+
+@* ===================== DETAILS DIALOG ===================== *@
+<MudDialog @bind-Visible="_detailOpen" Options="_dialogOptions">
+    <TitleContent>
+        @if (_selectedNotification.HasValue)
+        {
+            var n = _selectedNotification.Value;
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@GetStatusColor(n)">@GetStatus(n)</MudChip>
+                <MudText Typo="Typo.h6">@GetTitle(n)</MudText>
+            </MudStack>
+        }
+    </TitleContent>
+    <DialogContent>
+        @if (_selectedNotification.HasValue)
+        {
+            var n = _selectedNotification.Value;
+            <MudStack Row="true" Spacing="3" Wrap="Wrap.Wrap" Class="mb-4">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@GetRoom(n)</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@GetDate(n)</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Detected by: @GetDetectedBy(n)</MudText>
+            </MudStack>
+
+            <MudText Typo="Typo.subtitle2">What happened</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">@GetWhatHappened(n)</MudText>
+
+            <MudText Typo="Typo.subtitle2">Why was the PC flagged?</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                The system detected an issue with this computer during a student session.
+                Common reasons include: hardware failure reports, unauthorized software detection,
+                or the student reporting a problem via the lab PC interface.
+            </MudText>
+
+            <MudText Typo="Typo.subtitle2">What happens next</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                Once marked as resolved, the computer will return to Available status.
+                The student who reported the issue will be notified.
+                If the issue persists, create a maintenance ticket.
+            </MudText>
+
+            <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">
+                Students can report PC issues directly from the lab computer lock screen using the "Report Issue" button.
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Outlined.Email" OnClick="ContactStudent">Contact Student</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Computer" OnClick="ViewComputer">View Computer</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.CheckCircle" OnClick="@(() => MarkResolved(_selectedNotification))">Mark as Resolved</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
+    private readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+
     private List<JsonElement> _notifications = new();
-    private string _selectedFilter = "All";
+    private HashSet<string> _readKeys = new();
+    private int _tab = 0; // 0 = All, 1 = Unread
+    private string _typeFilter = "All";
     private JsonElement? _selectedNotification;
+    private bool _detailOpen;
     private bool _loading = true;
     private string? _error;
 
-    private string[] _filters = new[] { "All", "Flagged", "Suspended", "Security", "System" };
+    private string[] _typeFilters = new[] { "All", "Flagged", "Suspended", "Security", "System" };
 
     private IEnumerable<JsonElement> _filteredNotifications => _notifications
-        .Where(n => _selectedFilter == "All" || GetType(n).Equals(_selectedFilter, StringComparison.OrdinalIgnoreCase))
+        .Where(n => _tab == 0 || !IsRead(n))
+        .Where(n => _typeFilter == "All" || GetType(n).Equals(_typeFilter, StringComparison.OrdinalIgnoreCase))
         .OrderByDescending(n => GetDateTime(n) ?? DateTime.MinValue);
 
     private IGrouping<string, JsonElement>[] _groupedNotifications => _filteredNotifications
         .GroupBy(n => GetGroup(n))
-        .OrderByDescending(g => g.Key)
+        .OrderByDescending(g => g.Max(n => GetDateTime(n) ?? DateTime.MinValue))
         .ToArray();
 
     protected override async Task OnInitializedAsync() => await LoadNotifications();
@@ -159,19 +179,51 @@
         finally { _loading = false; }
     }
 
-    private void SetFilter(string filter) => _selectedFilter = filter;
-    private void SelectNotification(JsonElement notif) => _selectedNotification = notif;
+    private void SetTypeFilter(string type) => _typeFilter = type;
 
-    private void MarkResolved()
+    // Read / unread
+    private static string GetKey(JsonElement n) => n.GetRawText();
+
+    private bool IsRead(JsonElement n)
     {
-        Snackbar.Add("Notification marked as resolved.", Severity.Success);
+        if (_readKeys.Contains(GetKey(n))) return true;
+        var flag = Read(n, "isRead", "IsRead", "read", "Read");
+        return flag.Equals("true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void MarkRead(JsonElement n) => _readKeys.Add(GetKey(n));
+
+    private void MarkAllRead()
+    {
+        foreach (var n in _notifications) MarkRead(n);
+        Snackbar.Add("All notifications marked as read.", Severity.Success);
+    }
+
+    // Details
+    private void OpenDetails(JsonElement notif)
+    {
+        MarkRead(notif);
+        _selectedNotification = notif;
+        _detailOpen = true;
+    }
+
+    private void CloseDetails()
+    {
+        _detailOpen = false;
         _selectedNotification = null;
+    }
+
+    private void MarkResolved(JsonElement? notif)
+    {
+        if (notif.HasValue) MarkRead(notif.Value);
+        Snackbar.Add("Notification marked as resolved.", Severity.Success);
+        CloseDetails();
     }
 
     private void ViewComputer()
     {
         Snackbar.Add("Navigate to Computer Management.", Severity.Info);
-        _selectedNotification = null;
+        CloseDetails();
     }
 
     private void ContactStudent()
@@ -179,75 +231,73 @@
         Snackbar.Add("Opening contact options...", Severity.Info);
     }
 
+    // Helpers
     private string GetType(JsonElement n) => Read(n, "type", "Type", "category", "Category");
     private string GetTitle(JsonElement n) => Read(n, "title", "Title", "subject", "Subject");
     private string GetSummary(JsonElement n) => Read(n, "summary", "Summary", "message", "Message", "description", "Description");
-    private string GetTime(JsonElement n)
+
+    private string GetRelativeTime(JsonElement n)
     {
         var dt = GetDateTime(n);
-        return dt.HasValue ? dt.Value.ToString("h:mm tt") : "";
+        if (!dt.HasValue) return "";
+        var diff = DateTime.Now - dt.Value;
+        if (diff.TotalMinutes < 1) return "Just now";
+        if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes} minute{((int)diff.TotalMinutes == 1 ? "" : "s")} ago";
+        if (diff.TotalHours < 24) return $"{(int)diff.TotalHours} hour{((int)diff.TotalHours == 1 ? "" : "s")} ago";
+        return dt.Value.ToString("MMM d, h:mm tt");
     }
+
     private string GetDate(JsonElement n)
     {
         var dt = GetDateTime(n);
-        return dt.HasValue ? dt.Value.ToString("MMM d, yyyy") : "";
+        return dt.HasValue ? dt.Value.ToString("MMM d, yyyy h:mm tt") : "";
     }
+
     private string GetGroup(JsonElement n)
     {
         var dt = GetDateTime(n);
-        if (!dt.HasValue) return "Earlier";
+        if (!dt.HasValue) return "EARLIER";
         var today = DateTime.Today;
         if (dt.Value.Date == today) return "TODAY";
         if (dt.Value.Date == today.AddDays(-1)) return "YESTERDAY";
         return dt.Value.ToString("MMMM d, yyyy").ToUpperInvariant();
     }
+
     private DateTime? GetDateTime(JsonElement n)
     {
         var val = Read(n, "createdAt", "CreatedAt", "timestamp", "Timestamp", "date", "Date");
         return DateTime.TryParse(val, out var dt) ? dt : null;
     }
-    private int GetNotificationId(JsonElement n)
+
+    private string GetIcon(JsonElement n) => GetType(n).ToLowerInvariant() switch
     {
-        var val = Read(n, "notificationID", "NotificationID", "id", "ID");
-        return int.TryParse(val, out var id) ? id : 0;
-    }
-    private string GetIcon(JsonElement n)
+        "flagged" => Icons.Material.Outlined.Flag,
+        "suspended" => Icons.Material.Outlined.PersonOff,
+        "security" => Icons.Material.Outlined.Security,
+        "system" => Icons.Material.Outlined.Settings,
+        _ => Icons.Material.Outlined.Notifications
+    };
+
+    private Color GetTypeColor(JsonElement n) => GetType(n).ToLowerInvariant() switch
     {
-        var type = GetType(n).ToLowerInvariant();
-        return type switch
-        {
-            "flagged" => Icons.Material.Outlined.Flag,
-            "suspended" => Icons.Material.Outlined.PersonOff,
-            "security" => Icons.Material.Outlined.Security,
-            "system" => Icons.Material.Outlined.Settings,
-            _ => Icons.Material.Outlined.Notifications
-        };
-    }
-    private string GetIconClass(JsonElement n)
-    {
-        var type = GetType(n).ToLowerInvariant();
-        return type switch
-        {
-            "flagged" => "lms-icon-flagged",
-            "suspended" => "lms-icon-suspended",
-            "security" => "lms-icon-security",
-            "system" => "lms-icon-system",
-            _ => "lms-icon-default"
-        };
-    }
+        "flagged" => Color.Error,
+        "suspended" => Color.Warning,
+        "security" => Color.Info,
+        "system" => Color.Secondary,
+        _ => Color.Default
+    };
+
     private string GetStatus(JsonElement n) => Read(n, "status", "Status", "state", "State");
-    private string GetStatusClass(JsonElement n)
+
+    private Color GetStatusColor(JsonElement n) => GetStatus(n).ToLowerInvariant() switch
     {
-        var status = GetStatus(n).ToLowerInvariant();
-        return status switch
-        {
-            "flagged" => "lms-chip-flagged",
-            "suspended" => "lms-chip-suspended",
-            "resolved" => "lms-chip-resolved",
-            "active" => "lms-chip-active",
-            _ => "lms-chip-default"
-        };
-    }
+        "flagged" => Color.Error,
+        "suspended" => Color.Warning,
+        "resolved" => Color.Success,
+        "active" => Color.Success,
+        _ => Color.Default
+    };
+
     private string GetRoom(JsonElement n) => Read(n, "room", "Room", "roomName", "RoomName", "location", "Location");
     private string GetDetectedBy(JsonElement n) => Read(n, "detectedBy", "DetectedBy", "reportedBy", "ReportedBy", "source", "Source");
     private string GetWhatHappened(JsonElement n) => Read(n, "whatHappened", "WhatHappened", "details", "Details", "description", "Description");
