@@ -21,7 +21,7 @@
                 {
                     <MudForm @ref="_form">
                         <MudText Typo="Typo.subtitle2" Class="mb-1">Company ID</MudText>
-                        <MudTextField @bind-Value="_companyId" Placeholder="Enter the Company ID assigned to your admin account" Required="true" RequiredError="Company ID is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Badge" />
+                        <MudTextField @bind-Value="_companyId" Placeholder="Enter your Company ID" Required="true" RequiredError="Company ID is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Badge" />
 
                         <MudText Typo="Typo.subtitle2" Class="mb-1 mt-4">Password</MudText>
                         <MudTextField @bind-Value="_password" Placeholder="Enter your password" InputType="@(_showPassword ? InputType.Text : InputType.Password)" Required="true" RequiredError="Password is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.End" AdornmentIcon="@(_showPassword ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)" OnAdornmentClick="TogglePasswordVisibility" AdornmentAriaLabel="@(_showPassword ? "Hide password" : "Show password")" />
