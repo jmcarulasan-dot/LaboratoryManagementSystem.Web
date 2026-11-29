@@ -1,0 +1,250 @@
+/* Dedicated styles for the LMS administrator sign-in page. */
+.auth-shell {
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+}
+
+.lms-admin-login {
+  display: flex !important;
+  align-items: stretch;
+  min-height: 100vh;
+  width: 100%;
+  margin: 0 !important;
+  background: #f3f6fa;
+}
+
+.lms-admin-login > .mud-grid-item {
+  padding: 0 !important;
+}
+
+.lms-login-panel {
+  min-height: 100vh;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.25rem, 4vh, 2.5rem);
+  padding: clamp(1.5rem, 4.5vw, 4rem) clamp(1.25rem, 4vw, 4rem) !important;
+  background: linear-gradient(145deg, #fbfdff, #eaf1f7);
+}
+
+.lms-login-brand {
+  width: min(100%, 520px);
+  flex-wrap: nowrap;
+}
+
+.lms-transparent-logo,
+.lms-sidebar-logo {
+  flex: 0 0 auto;
+  background: transparent !important;
+  object-fit: contain;
+}
+
+.lms-brand-name {
+  color: #102a43 !important;
+  font-size: 1rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .02em;
+  line-height: 1.3;
+}
+
+.lms-brand-subtitle {
+  color: #526f89 !important;
+  font-size: .73rem !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em;
+}
+
+.lms-login-container {
+  width: min(100%, 520px) !important;
+  max-width: 520px !important;
+  padding: 0 !important;
+}
+
+.lms-login-card {
+  width: 100%;
+  padding: clamp(1.5rem, 3vw, 2.5rem) !important;
+  color: #102a43 !important;
+  background: #fff !important;
+  border: 1px solid #dce5ed;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 55px rgba(16, 42, 67, .11) !important;
+}
+
+.lms-login-card .mud-typography-h4 {
+  color: #102a43 !important;
+  font-size: clamp(1.55rem, 2.3vw, 2rem) !important;
+  line-height: 1.2;
+}
+
+.lms-login-card .mud-typography-caption,
+.lms-login-card .mud-typography-subtitle2 {
+  color: #52677a !important;
+  font-size: .88rem !important;
+}
+
+.lms-login-card .mud-input-control {
+  margin-top: .25rem;
+}
+
+.lms-login-card .mud-button-filled-primary {
+  min-height: 48px;
+  background: #174a70 !important;
+  color: #fff !important;
+  font-weight: 700;
+  box-shadow: 0 5px 14px rgba(23, 74, 112, .2);
+}
+
+.lms-login-card .mud-button-filled-primary:hover {
+  background: #103957 !important;
+}
+
+.lms-login-card .mud-icon-button {
+  color: #526f89;
+}
+
+.lms-login-security {
+  align-items: flex-start !important;
+}
+
+.lms-login-copyright {
+  display: block;
+  padding-top: 1rem;
+  color: #647b90 !important;
+  text-align: center;
+}
+
+.lms-login-hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex !important;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(2rem, 6vw, 6rem) !important;
+  color: #fff !important;
+  background-image: linear-gradient(115deg, rgba(10, 31, 51, .90), rgba(15, 57, 87, .68)), url('../aclc_bg.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.lms-login-hero::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 8px;
+  content: "";
+  background: linear-gradient(90deg, #d7193f 0 22%, #fff 22% 24%, #174a70 24% 100%);
+}
+
+.lms-login-hero-content {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 680px);
+  margin: 0 auto;
+}
+
+.lms-hero-eyebrow {
+  color: #c7e7f5 !important;
+  font-weight: 800 !important;
+  letter-spacing: .14em;
+}
+
+.lms-hero-title {
+  max-width: 650px;
+  margin: 1rem 0 !important;
+  color: #fff !important;
+  font-size: clamp(2rem, 3.7vw, 3.5rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.08 !important;
+}
+
+.lms-hero-description {
+  max-width: 570px;
+  color: rgba(255,255,255,.92) !important;
+  font-size: 1.08rem !important;
+  line-height: 1.7 !important;
+}
+
+.lms-hero-points {
+  display: grid;
+  gap: .85rem;
+  max-width: 560px;
+  margin-top: 2rem;
+}
+
+.lms-hero-points > div {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(255,255,255,.26);
+  border-radius: 14px;
+  background: rgba(9, 30, 48, .66);
+  backdrop-filter: blur(8px);
+}
+
+.lms-hero-points .mud-icon-root {
+  flex: 0 0 auto;
+  color: #c7e7f5;
+  font-size: 1.5rem;
+}
+
+.lms-hero-points span {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+}
+
+.lms-hero-points b {
+  color: #fff;
+  font-size: .98rem;
+}
+
+.lms-hero-points small {
+  color: rgba(255,255,255,.82);
+  font-size: .88rem;
+  line-height: 1.4;
+}
+
+.lms-profile-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+@media (max-width: 959.98px) {
+  .lms-login-panel {
+    min-height: 100vh;
+  }
+
+  .lms-login-hero {
+    display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .lms-login-panel {
+    gap: 1.35rem;
+    padding: 1.25rem 1rem !important;
+  }
+
+  .lms-login-brand {
+    justify-content: center;
+  }
+
+  .lms-brand-name {
+    font-size: .88rem !important;
+  }
+
+  .lms-brand-subtitle {
+    font-size: .62rem !important;
+  }
+
+  .lms-login-card {
+    border-radius: 16px !important;
+  }
+}

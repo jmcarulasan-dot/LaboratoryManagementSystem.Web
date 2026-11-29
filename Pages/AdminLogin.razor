@@ -20,16 +20,16 @@
         <MudContainer MaxWidth="MaxWidth.Small" Class="lms-login-container">
             <MudPaper Elevation="0" Class="lms-login-card">
 
-                <MudText Typo="Typo.h4"><b>@(_challengeToken is null ? "Welcome back" : _requiresEnrollment ? "Set up your authenticator" : "Verify your sign-in")</b></MudText>
+                <MudText Typo="Typo.h4"><b>@(_challengeToken is null ? "Admin sign in" : _requiresEnrollment ? "Set up your authenticator" : "Verify your sign-in")</b></MudText>
                 <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-6">
-                    @(_challengeToken is null ? "Enter your administrator credentials to continue." : "Complete the secure second step to access the admin workspace.")
+                    @(_challengeToken is null ? "Sign in with your administrator ID and password to continue." : "Complete the secure second step to access the admin workspace.")
                 </MudText>
 
                 @if (_challengeToken is null)
                 {
                     <MudForm @ref="_form">
-                        <MudText Typo="Typo.subtitle2" Class="mb-1">Company ID</MudText>
-                        <MudTextField @bind-Value="_companyId" Placeholder="Enter your company ID" Required="true" RequiredError="Company ID is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Badge" />
+                        <MudText Typo="Typo.subtitle2" Class="mb-1">Administrator ID</MudText>
+                        <MudTextField @bind-Value="_companyId" Placeholder="Enter your administrator ID" Required="true" RequiredError="Administrator ID is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Badge" />
 
                         <MudText Typo="Typo.subtitle2" Class="mb-1 mt-4">Password</MudText>
                         <MudTextField @bind-Value="_password" Placeholder="Enter your password" InputType="@(_showPassword ? InputType.Text : InputType.Password)" Required="true" RequiredError="Password is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.End" AdornmentIcon="@(_showPassword ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)" OnAdornmentClick="TogglePasswordVisibility" AdornmentAriaLabel="@(_showPassword ? "Hide password" : "Show password")" />
@@ -93,12 +93,12 @@
     <MudItem xs="12" md="7" Class="lms-login-hero">
         <div class="lms-login-hero-content">
             <MudText Typo="Typo.overline" Class="lms-hero-eyebrow">ACLC · MANDAUE CAMPUS</MudText>
-            <MudText Typo="Typo.h2" Class="lms-hero-title">A better way to manage your laboratory.</MudText>
-            <MudText Typo="Typo.body1" Class="lms-hero-description">Manage computer availability, student sessions, and access vouchers from one secure workspace.</MudText>
+            <MudText Typo="Typo.h2" Class="lms-hero-title">Manage your computer laboratory with confidence.</MudText>
+            <MudText Typo="Typo.body1" Class="lms-hero-description">View computers, manage student lab sessions, and prepare access vouchers in one secure admin workspace.</MudText>
             <div class="lms-hero-points">
-                <div><MudIcon Icon="@Icons.Material.Outlined.Computer" /><span><b>Computer inventory</b><small>Track lab equipment and availability</small></span></div>
-                <div><MudIcon Icon="@Icons.Material.Outlined.Schedule" /><span><b>Session oversight</b><small>Review active and completed lab visits</small></span></div>
-                <div><MudIcon Icon="@Icons.Material.Outlined.VerifiedUser" /><span><b>Secure administration</b><small>Protected sign-in with authenticator verification</small></span></div>
+                <div><MudIcon Icon="@Icons.Material.Outlined.Computer" /><span><b>Computer inventory</b><small>See which lab computers are available or in use.</small></span></div>
+                <div><MudIcon Icon="@Icons.Material.Outlined.Schedule" /><span><b>Student sessions</b><small>Review current and completed laboratory visits.</small></span></div>
+                <div><MudIcon Icon="@Icons.Material.Outlined.VerifiedUser" /><span><b>Secure admin access</b><small>Sign-in is protected with an authenticator code.</small></span></div>
             </div>
         </div>
     </MudItem>
