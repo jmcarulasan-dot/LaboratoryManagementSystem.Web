@@ -271,6 +271,31 @@ html, body, #app {
 .lms-profile-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .mud-drawer .mud-nav-link.active { border-radius: 10px; }
 
+/* Consistent styling for the existing feature-rich admin workspace. */
+html, body, #app { min-height: 100%; margin: 0; font-family: Inter, system-ui, sans-serif; }
+.mud-layout { min-height: 100vh; background: #f4f6f9; }
+.mud-main-content { min-height: 100vh; background: #f4f6f9; }
+.mud-appbar { border-bottom: 1px solid #e3e8ee; }
+.mud-drawer-content { scrollbar-width: thin; }
+.mud-nav-menu { padding: 8px !important; }
+.mud-nav-menu .mud-nav-link { min-height: 42px; margin: 3px 0; border-radius: 9px; font-weight: 600; transition: background-color .15s ease; }
+.mud-nav-menu .mud-nav-link:hover { background: rgba(255,255,255,.12); }
+.mud-nav-menu .mud-nav-link.active { background: rgba(255,255,255,.16); box-shadow: inset 3px 0 0 #fff; }
+.mud-paper { border-color: #e1e7ee; border-radius: 14px; }
+.mud-table-container { border-radius: 12px; }
+.mud-table thead th { background: #f5f7fa; color: #334a5f; font-size: .72rem; font-weight: 800; letter-spacing: .045em; white-space: nowrap; }
+.mud-table tbody td { color: #24384b; }
+.mud-table tbody tr:hover { background: #fff8f8; }
+.mud-input-outlined-border { border-color: #d5dde6; }
+.mud-input-control:focus-within .mud-input-outlined-border { border-color: #c93232; }
+.mud-button-root { font-weight: 650; }
+.mud-dialog { border-radius: 16px; }
+
+@media (max-width: 600px) {
+  .mud-main-content > .mud-container { padding: 16px !important; }
+  .mud-table-container { overflow-x: auto; }
+}
+
 @media (max-width: 959.98px) {
   .lms-login-panel { min-height: 100vh; }
   .lms-login-hero { display: none; }
