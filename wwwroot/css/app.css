@@ -211,6 +211,78 @@ html, body, #app {
   text-align: center;
 }*/
 
+/* Admin sign-in: compact, accessible layout with transparent ACLC branding. */
+.auth-shell { min-height: 100vh; }
+.lms-admin-login { min-height: 100vh; background: #f4f7fb; }
+.lms-login-panel {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 4vh, 2.75rem);
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 5vw, 4.5rem);
+  background: linear-gradient(145deg, #f8fafc 0%, #edf3f8 100%);
+}
+.lms-login-brand { width: min(100%, 520px); }
+.lms-transparent-logo { flex: 0 0 auto; background: transparent !important; }
+.lms-brand-name { color: #102a43; font-weight: 800; letter-spacing: .015em; }
+.lms-brand-subtitle { color: #56718b; letter-spacing: .095em; font-weight: 700; }
+.lms-login-container { width: min(100%, 520px); max-width: 520px !important; padding: 0 !important; }
+.lms-login-card {
+  width: 100%;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  color: #102a43;
+  background: #fff;
+  border: 1px solid #dce5ed;
+  border-radius: 20px;
+  box-shadow: 0 18px 55px rgba(16, 42, 67, .10);
+}
+.lms-login-security { padding-top: .15rem; }
+.lms-login-copyright { display: block; padding-top: 1rem; color: #647b90; }
+.lms-login-hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(2rem, 7vw, 6rem);
+  color: #fff;
+  background: linear-gradient(112deg, rgba(12, 36, 59, .88), rgba(15, 57, 87, .66)), url('../aclc_bg.jpg') center / cover no-repeat;
+}
+.lms-login-hero::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 9px;
+  content: "";
+  background: linear-gradient(90deg, #d7193f 0 22%, #fff 22% 24%, #174a70 24% 100%);
+}
+.lms-login-hero-content { position: relative; z-index: 1; width: min(100%, 680px); margin: 0 auto; }
+.lms-hero-eyebrow { color: #c7e7f5 !important; font-weight: 800; letter-spacing: .14em; }
+.lms-hero-title { max-width: 620px; margin: 1rem 0 !important; color: #fff; font-size: clamp(2.1rem, 4vw, 3.6rem) !important; font-weight: 800 !important; line-height: 1.08 !important; }
+.lms-hero-description { max-width: 560px; color: rgba(255,255,255,.88); font-size: 1.05rem !important; line-height: 1.7 !important; }
+.lms-hero-points { display: grid; gap: .85rem; margin-top: 2rem; max-width: 540px; }
+.lms-hero-points > div { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border: 1px solid rgba(255,255,255,.24); border-radius: 14px; background: rgba(9, 30, 48, .55); backdrop-filter: blur(8px); }
+.lms-hero-points .mud-icon-root { color: #bfe8f4; font-size: 1.5rem; }
+.lms-hero-points span { display: flex; flex-direction: column; gap: .15rem; }
+.lms-hero-points b { color: #fff; font-size: .98rem; }
+.lms-hero-points small { color: rgba(255,255,255,.75); font-size: .85rem; }
+.lms-sidebar-logo { flex: 0 0 auto; background: transparent !important; }
+.lms-profile-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.mud-drawer .mud-nav-link.active { border-radius: 10px; }
+
+@media (max-width: 959.98px) {
+  .lms-login-panel { min-height: 100vh; }
+  .lms-login-hero { display: none; }
+}
+@media (max-width: 600px) {
+  .lms-login-panel { padding: 1.25rem 1rem; gap: 1.35rem; }
+  .lms-login-brand { justify-content: center; }
+  .lms-brand-name { font-size: .92rem !important; }
+  .lms-brand-subtitle { font-size: .65rem !important; }
+  .lms-login-card { border-radius: 16px; }
+}
+
 /* Top Bar */
 /*.lms-main { background: var(--lms-page) !important; min-height: 100vh; }
 .lms-topbar {

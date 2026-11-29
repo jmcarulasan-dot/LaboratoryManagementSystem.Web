@@ -251,12 +251,12 @@
         (Read(row, "StudentID", "studentID") is "—" or "" or "0") &&
         (Read(row, "UsedAt", "usedAt") is "—" or "");
 
-    private static Color GetStatusColor(JsonElement row) => Read(row, "Status", "status") switch
+    private static Color GetStatusColor(JsonElement row) => Read(row, "Status", "status").ToLowerInvariant() switch
     {
-        "Active" => Color.Success,
-        "Used" => Color.Info,
-        "Cancelled" => Color.Error,
-        "Expired" => Color.Warning,
+        "active" => Color.Success,
+        "used" => Color.Info,
+        "cancelled" => Color.Error,
+        "expired" => Color.Warning,
         _ => Color.Default
     };
 

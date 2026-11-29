@@ -12,23 +12,25 @@
         <MudText Typo="Typo.h6">@_pageTitle</MudText>
         <MudSpacer />
         
-        <MudBadge Content="@_notificationCount" Color="Color.Error" Overlap="true" Class="mx-3">
-            <MudIconButton Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Small"
-                           AriaLabel="Notifications" OnClick="NavigateToNotifications" />
-        </MudBadge>
-        <MudAvatar Size="Size.Small" Color="Color.Primary">@GetInitials()</MudAvatar>
+        <MudIconButton Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Small" Class="mx-2"
+                       AriaLabel="Notifications" OnClick="NavigateToNotifications" />
+        <MudAvatar Size="Size.Small" Color="Color.Primary">
+            @if (!string.IsNullOrWhiteSpace(_profilePhotoUrl))
+            {
+                <MudImage Src="@_profilePhotoUrl" Alt="Administrator profile photo" Class="lms-profile-photo" />
+            }
+            else { @GetInitials() }
+        </MudAvatar>
     </MudAppBar>
 
     <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Persistent" Elevation="0" Width="280px">
         <MudStack Justify="Justify.SpaceBetween" Class="mud-height-full pa-4">
             <MudStack Spacing="4">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
-                    <MudAvatar Rounded="true" Size="Size.Large" Class="mud-background">
-                        <MudImage Src="aclc_logo.png" Alt="ACLC Logo" ObjectFit="ObjectFit.Contain" Width="48" Height="48" />                    
-                        </MudAvatar>
+                    <MudImage Src="aclc-logo.png" Alt="ACLC College of Mandaue logo" ObjectFit="ObjectFit.Contain" Width="52" Height="52" Class="lms-sidebar-logo" />
                     <MudStack Spacing="0">
-                        <MudText Typo="Typo.subtitle1" Color="Color.Inherit" Style="font-weight:700;">Software Lab</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Inherit">Admin Portal</MudText>
+                        <MudText Typo="Typo.subtitle2" Color="Color.Inherit" Style="font-weight:700;">ACLC COLLEGE OF MANDAUE</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Inherit">Laboratory Management</MudText>
                     </MudStack>
                 </MudStack>
 
@@ -50,7 +52,13 @@
                 <MudDivider />
                 <MudText Typo="Typo.overline" Color="Color.Inherit" Class="px-2">Account</MudText>
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="px-2">
-                    <MudAvatar Size="Size.Small">@GetInitials()</MudAvatar>
+                    <MudAvatar Size="Size.Small">
+                        @if (!string.IsNullOrWhiteSpace(_profilePhotoUrl))
+                        {
+                            <MudImage Src="@_profilePhotoUrl" Alt="Administrator profile photo" Class="lms-profile-photo" />
+                        }
+                        else { @GetInitials() }
+                    </MudAvatar>
                     <MudStack Spacing="0" Class="flex-grow-1">
                         <MudText Typo="Typo.body2" Color="Color.Inherit" Style="font-weight:600;">Profile &amp; Settings</MudText>
                         <MudText Typo="Typo.caption" Color="Color.Inherit">Technical Admin</MudText>
@@ -80,7 +88,6 @@
     private string _adminCompanyId = string.Empty;
     private string? _profilePhotoUrl;
     private string _pageTitle = "Dashboard";
-    private int _notificationCount = 3;
 
     [Inject] private LaboratoryManagementSystem.Web.Services.ApiClient Api { get; set; } = default!;
 
@@ -165,16 +172,16 @@
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#C93232",
+            Primary = "#174A70",
             PrimaryContrastText = "#ffffff",
-            Secondary = "#A31D1D",
+            Secondary = "#286B92",
             SecondaryContrastText = "#ffffff",
-            Tertiary = "#FDECEC",
+            Tertiary = "#EAF3F8",
             Background = "#FFFFFF",
             Surface = "#FFFFFF",
             AppbarBackground = "#FFFFFF",
             AppbarText = "#1A1A1A",
-            DrawerBackground = "#C93232",
+            DrawerBackground = "#102A43",
             DrawerText = "#FFFFFF",
             DrawerIcon = "#FFFFFF",
             TextPrimary = "#1A1A1A",
@@ -190,13 +197,13 @@
             Info = "#3B82F6",
             Success = "#22C55E",
             Warning = "#F59E0B",
-            Error = "#C93232",
+            Error = "#B42332",
             OverlayLight = "#FFFFFF80",
             OverlayDark = "#00000080"
         },
         PaletteDark = new PaletteDark
         {
-            Primary = "#C93232",
+            Primary = "#174A70",
             Surface = "#1E1E1E",
             Background = "#121212"
         },
