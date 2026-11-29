@@ -12,25 +12,23 @@
         <MudText Typo="Typo.h6">@_pageTitle</MudText>
         <MudSpacer />
         
-        <MudIconButton Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Small" Class="mx-2"
-                       AriaLabel="Notifications" OnClick="NavigateToNotifications" />
-        <MudAvatar Size="Size.Small" Color="Color.Primary">
-            @if (!string.IsNullOrWhiteSpace(_profilePhotoUrl))
-            {
-                <MudImage Src="@_profilePhotoUrl" Alt="Administrator profile photo" Class="lms-profile-photo" />
-            }
-            else { @GetInitials() }
-        </MudAvatar>
+        <MudBadge Content="@_notificationCount" Color="Color.Error" Overlap="true" Class="mx-3">
+            <MudIconButton Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Small"
+                           AriaLabel="Notifications" OnClick="NavigateToNotifications" />
+        </MudBadge>
+        <MudAvatar Size="Size.Small" Color="Color.Primary">@GetInitials()</MudAvatar>
     </MudAppBar>
 
     <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Persistent" Elevation="0" Width="280px">
         <MudStack Justify="Justify.SpaceBetween" Class="mud-height-full pa-4">
             <MudStack Spacing="4">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
-                    <MudImage Src="aclc-logo.png" Alt="ACLC College of Mandaue logo" ObjectFit="ObjectFit.Contain" Width="52" Height="52" Class="lms-sidebar-logo" />
+                    <MudAvatar Rounded="true" Size="Size.Large" Class="mud-background">
+                        <MudImage Src="aclc_logo.png" Alt="ACLC Logo" ObjectFit="ObjectFit.Contain" Width="48" Height="48" />                    
+                        </MudAvatar>
                     <MudStack Spacing="0">
-                        <MudText Typo="Typo.subtitle2" Color="Color.Inherit" Style="font-weight:700;">ACLC COLLEGE OF MANDAUE</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Inherit">Laboratory Management</MudText>
+                        <MudText Typo="Typo.subtitle1" Color="Color.Inherit" Style="font-weight:700;">Software Lab</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Inherit">Admin Portal</MudText>
                     </MudStack>
                 </MudStack>
 
@@ -52,13 +50,7 @@
                 <MudDivider />
                 <MudText Typo="Typo.overline" Color="Color.Inherit" Class="px-2">Account</MudText>
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="px-2">
-                    <MudAvatar Size="Size.Small">
-                        @if (!string.IsNullOrWhiteSpace(_profilePhotoUrl))
-                        {
-                            <MudImage Src="@_profilePhotoUrl" Alt="Administrator profile photo" Class="lms-profile-photo" />
-                        }
-                        else { @GetInitials() }
-                    </MudAvatar>
+                    <MudAvatar Size="Size.Small">@GetInitials()</MudAvatar>
                     <MudStack Spacing="0" Class="flex-grow-1">
                         <MudText Typo="Typo.body2" Color="Color.Inherit" Style="font-weight:600;">Profile &amp; Settings</MudText>
                         <MudText Typo="Typo.caption" Color="Color.Inherit">Technical Admin</MudText>
@@ -88,6 +80,7 @@
     private string _adminCompanyId = string.Empty;
     private string? _profilePhotoUrl;
     private string _pageTitle = "Dashboard";
+    private int _notificationCount = 3;
 
     [Inject] private LaboratoryManagementSystem.Web.Services.ApiClient Api { get; set; } = default!;
 
