@@ -248,3 +248,117 @@
     border-radius: 16px !important;
   }
 }
+
+/* Match the established ACLC red login design while keeping the newer login flow. */
+.lms-admin-login {
+  flex-direction: row-reverse !important;
+  background: #f5f7fa;
+}
+
+.lms-login-panel {
+  flex: 0 0 58.3333% !important;
+  max-width: 58.3333% !important;
+  background: #f8fafc;
+}
+
+.lms-login-hero {
+  flex: 0 0 41.6667% !important;
+  max-width: 41.6667% !important;
+  background: linear-gradient(145deg, #a80f19 0%, #c71922 58%, #d9252d 100%) !important;
+  padding: clamp(2rem, 4vw, 4rem) !important;
+}
+
+.lms-login-hero::before {
+  position: absolute;
+  right: -155px;
+  bottom: -190px;
+  width: 470px;
+  height: 470px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 50%;
+  content: "";
+  box-shadow: 0 0 0 45px rgba(255,255,255,.035), 0 0 0 90px rgba(255,255,255,.025);
+}
+
+.lms-login-hero::after {
+  display: none;
+}
+
+.lms-login-hero-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  max-width: 590px;
+}
+
+.lms-login-brand {
+  margin-bottom: clamp(3rem, 8vh, 6rem);
+}
+
+.lms-transparent-logo {
+  background: transparent !important;
+  filter: none;
+}
+
+.lms-brand-name {
+  color: #fff !important;
+  font-size: .95rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .035em;
+}
+
+.lms-brand-subtitle {
+  color: rgba(255,255,255,.78) !important;
+  font-size: .66rem !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em;
+}
+
+.lms-hero-eyebrow {
+  margin-bottom: .5rem;
+  color: rgba(255,255,255,.78) !important;
+  font-weight: 800 !important;
+  letter-spacing: .16em;
+}
+
+.lms-hero-title {
+  max-width: 520px;
+  margin: .4rem 0 1rem !important;
+  color: #fff !important;
+  font-size: clamp(2.25rem, 3.6vw, 3.45rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.06 !important;
+}
+
+.lms-hero-description {
+  max-width: 470px;
+  color: rgba(255,255,255,.9) !important;
+  font-size: 1rem !important;
+  line-height: 1.7 !important;
+}
+
+.lms-hero-footer {
+  margin-top: clamp(2.5rem, 9vh, 6rem);
+  color: rgba(255,255,255,.75) !important;
+}
+
+.lms-login-card .mud-button-filled-primary {
+  background: #c71922 !important;
+  box-shadow: 0 5px 14px rgba(199,25,34,.2);
+}
+
+.lms-login-card .mud-button-filled-primary:hover {
+  background: #a80f19 !important;
+}
+
+@media (max-width: 959.98px) {
+  .lms-login-panel {
+    flex-basis: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .lms-login-hero {
+    display: none !important;
+  }
+}

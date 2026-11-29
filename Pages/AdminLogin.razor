@@ -8,15 +8,7 @@
 <MudGrid Spacing="0" Class="lms-admin-login">
 
     @* ---------- LEFT: brand + headline ---------- *@
-    <MudItem xs="12" md="5" Class="lms-login-panel">
-        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="lms-login-brand">
-            <MudImage Src="aclc-logo.png" Alt="ACLC College of Mandaue logo" Width="58" Height="58" ObjectFit="ObjectFit.Contain" Class="lms-transparent-logo" />
-            <div>
-                <MudText Typo="Typo.subtitle1" Class="lms-brand-name">ACLC COLLEGE OF MANDAUE</MudText>
-                <MudText Typo="Typo.caption" Class="lms-brand-subtitle">LABORATORY MANAGEMENT SYSTEM</MudText>
-            </div>
-        </MudStack>
-
+    <MudItem xs="12" md="7" Class="lms-login-panel">
         <MudContainer MaxWidth="MaxWidth.Small" Class="lms-login-container">
             <MudPaper Elevation="0" Class="lms-login-card">
 
@@ -90,16 +82,19 @@
         </MudContainer>
     </MudItem>
 
-    <MudItem xs="12" md="7" Class="lms-login-hero">
+    <MudItem xs="12" md="5" Class="lms-login-hero">
         <div class="lms-login-hero-content">
-            <MudText Typo="Typo.overline" Class="lms-hero-eyebrow">ACLC · MANDAUE CAMPUS</MudText>
-            <MudText Typo="Typo.h2" Class="lms-hero-title">Manage your computer laboratory with confidence.</MudText>
-            <MudText Typo="Typo.body1" Class="lms-hero-description">View computers, manage student lab sessions, and prepare access vouchers in one secure admin workspace.</MudText>
-            <div class="lms-hero-points">
-                <div><MudIcon Icon="@Icons.Material.Outlined.Computer" /><span><b>Computer inventory</b><small>See which lab computers are available or in use.</small></span></div>
-                <div><MudIcon Icon="@Icons.Material.Outlined.Schedule" /><span><b>Student sessions</b><small>Review current and completed laboratory visits.</small></span></div>
-                <div><MudIcon Icon="@Icons.Material.Outlined.VerifiedUser" /><span><b>Secure admin access</b><small>Sign-in is protected with an authenticator code.</small></span></div>
-            </div>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="lms-login-brand">
+                <MudImage Src="aclc-logo.png" Alt="ACLC College of Mandaue logo" Width="58" Height="58" ObjectFit="ObjectFit.Contain" Class="lms-transparent-logo" />
+                <div>
+                    <MudText Typo="Typo.subtitle1" Class="lms-brand-name">ACLC COLLEGE OF MANDAUE</MudText>
+                    <MudText Typo="Typo.caption" Class="lms-brand-subtitle">LABORATORY MANAGEMENT SYSTEM</MudText>
+                </div>
+            </MudStack>
+            <MudText Typo="Typo.overline" Class="lms-hero-eyebrow">ADMINISTRATION PORTAL</MudText>
+            <MudText Typo="Typo.h2" Class="lms-hero-title">Your laboratory,<br />running smoothly.</MudText>
+            <MudText Typo="Typo.body1" Class="lms-hero-description">View computer availability, student sessions, and voucher activity in one place.</MudText>
+            <MudText Typo="Typo.caption" Class="lms-hero-footer">Secure access for authorized administrators only.</MudText>
         </div>
     </MudItem>
 </MudGrid>
