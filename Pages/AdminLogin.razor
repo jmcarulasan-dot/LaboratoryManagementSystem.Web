@@ -5,11 +5,11 @@
 @inject ISnackbar Snackbar
 
 
-<MudGrid Spacing="0" Style="@PageStyle">
+<MudGrid Spacing="0" Class="auth-grid">
 
     @* ---------- LEFT: brand + headline ---------- *@
-    <MudItem xs="12" md="4" Class="d-flex flex-column justify-center pa-8 pa-md-16" Style="color:#FFFFFF;">
-        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="mb-12">
+    <MudItem xs="12" md="6" Class="auth-hero">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="auth-brand">
             <MudImage Src="aclc_logo.png" Alt="ACLC College of Mandaue" Width="60" Height="60" ObjectFit="ObjectFit.Contain" Style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));" />
             <div>
                 <MudText Typo="Typo.h5" Color="Color.Inherit"><b>ACLC COLLEGE OF MANDAUE</b></MudText>
@@ -17,38 +17,40 @@
             </div>
         </MudStack>
 
-        <MudText Typo="Typo.overline" Color="Color.Inherit" Style="color:#F7C6C7; font-weight:700; opacity:.95;">ADMINISTRATION PORTAL</MudText>
-        <MudText Typo="Typo.h2" Color="Color.Inherit" Class="my-3"><b>Your laboratory, running smoothly.</b></MudText>
-        <MudText Typo="Typo.h6" Color="Color.Inherit" Class="mud-width-full" Style="max-width:520px; font-weight:400; color:rgba(255,255,255,.85);">
-            A clear view of your computers, sessions, and campus activity, all in one place.
-        </MudText>
+        <div class="auth-hero-copy">
+            <MudText Typo="Typo.overline" Color="Color.Inherit">ADMINISTRATION PORTAL</MudText>
+            <MudText Typo="Typo.h2" Color="Color.Inherit" Class="my-3"><b>Your laboratory, running smoothly.</b></MudText>
+            <MudText Typo="Typo.body1" Color="Color.Inherit">A clear view of your computers, sessions, and campus activity, all in one place.</MudText>
+        </div>
 
-        <MudText Typo="Typo.caption" Color="Color.Inherit" Class="mt-12" Style="color:rgba(255,255,255,.72);">Secure access for authorized administrators only.</MudText>
+        <div class="auth-hero-footer"><b>LABORATORY MANAGEMENT SYSTEM</b><span>Secure campus access · ACLC Mandaue</span></div>
     </MudItem>
 
     @* ---------- RIGHT: floating card ---------- *@
-    <MudItem xs="12" md="8" Class="d-flex align-center justify-center pa-6">
-        <MudContainer MaxWidth="MaxWidth.Small" Class="pa-0" Style="width:100%;">
-            <MudPaper Elevation="16" Class="pa-10 rounded-xl" Style="width:100%; color:#A50034;">
+    <MudItem xs="12" md="6" Class="auth-form">
+        <MudContainer MaxWidth="MaxWidth.Small" Class="auth-form-inner">
+            <MudPaper Elevation="0" Class="auth-card">
 
-                <MudText Typo="Typo.h4"><b>@(_challengeToken is null ? "Welcome back" : _requiresEnrollment ? "Set up your authenticator" : "Verify your sign-in")</b></MudText>
-                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-6">
+                <MudText Typo="Typo.h4" Class="auth-form-eyebrow">STAFF ACCESS</MudText>
+                <MudText Typo="Typo.h2" Class="auth-form-title"><b>@(_challengeToken is null ? "Welcome back" : _requiresEnrollment ? "Set up your authenticator" : "Verify your sign-in")</b></MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="d-block mb-6 auth-form-description">
                     @(_challengeToken is null ? "Enter your administrator credentials to continue." : "Complete the secure second step to access the admin workspace.")
                 </MudText>
 
                 @if (_challengeToken is null)
                 {
                     <MudForm @ref="_form">
-                        <MudText Typo="Typo.subtitle2" Class="mb-1">Company ID</MudText>
-                        <MudTextField @bind-Value="_companyId" Placeholder="Enter your company ID" Required="true" RequiredError="Company ID is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Badge" />
+                        <MudText Typo="Typo.subtitle2" Class="auth-field-label">Company ID</MudText>
+                        <MudTextField @bind-Value="_companyId" Placeholder="Company ID" Required="true" RequiredError="Company ID is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Badge" Class="auth-field" />
 
-                        <MudText Typo="Typo.subtitle2" Class="mb-1 mt-4">Password</MudText>
-                        <MudTextField @bind-Value="_password" Placeholder="Enter your password" InputType="InputType.Password" Required="true" RequiredError="Password is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Lock" />
+                        <MudText Typo="Typo.subtitle2" Class="auth-field-label">Password</MudText>
+                        <MudTextField @bind-Value="_password" Placeholder="Password" InputType="@(_showPassword ? InputType.Text : InputType.Password)" Required="true" RequiredError="Password is required" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.End" AdornmentIcon="@(_showPassword ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)" OnAdornmentClick="@(() => _showPassword = !_showPassword)" Class="auth-field" />
 
-                        <MudButton FullWidth="true" Size="Size.Large" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SignIn" EndIcon="@Icons.Material.Filled.ArrowForward" Class="mt-6 rounded-lg">
+                        <MudButton FullWidth="true" Size="Size.Large" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SignIn" EndIcon="@Icons.Material.Filled.ArrowForward" Class="auth-submit">
                             @if (_busy) { <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" /> }
                             @(_busy ? "Checking credentials…" : "Continue securely")
                         </MudButton>
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" Href="/student-access" Class="auth-student-link">Student? Open student portal</MudButton>
                     </MudForm>
                 }
                 else
@@ -98,28 +100,13 @@
                 <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-2">Need access? Contact your system administrator.</MudText>
             </MudPaper>
 
-            <div class="d-flex justify-center mt-4">
-                <MudText Typo="Typo.caption" Align="Align.Center" Style="color:rgba(255,255,255,.8); text-align:center;">
-                    © 2026 ACLC College of Mandaue • Laboratory Management System
-                </MudText>
-            </div>
+            <MudText Typo="Typo.caption" Align="Align.Center" Class="auth-copyright">© 2026 ACLC College of Mandaue</MudText>
         </MudContainer>
     </MudItem>
 </MudGrid>
 
 @code {
     
-    private const string PageStyle =
-        "min-height:100vh;" +
-        "background-color:#A50034;" +
-        "background-image:" +
-        "linear-gradient(150deg, rgba(165,0,52,.80) 0%, rgba(178,34,52,.74) 55%, rgba(213,0,50,.78) 100%)," +
-        "url('admin_pic.png');" +
-        "background-size:cover;" +
-        "background-position:center;" +
-        "background-repeat:no-repeat;" +
-        "background-attachment:fixed;";
-
     private MudForm? _form;
     private string _companyId = "";
     private string _password = "";
@@ -129,6 +116,7 @@
     private string? _authenticatorQrCode;
     private string _verificationCode = string.Empty;
     private bool _requiresEnrollment;
+    private bool _showPassword;
 
     private async Task SignIn()
     {

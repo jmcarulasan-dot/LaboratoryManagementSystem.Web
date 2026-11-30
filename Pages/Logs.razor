@@ -150,6 +150,15 @@
     private string GetAction(JsonElement log) => Read(log, "action", "Action", "eventType", "EventType");
     private string GetUser(JsonElement log)
     {
+        var actorName = Read(log, "actorName", "ActorName");
+        if (!string.IsNullOrWhiteSpace(actorName) && actorName != "—" && actorName != "System")
+        {
+            var actorRole = Read(log, "actorRole", "ActorRole");
+            var identifier = Read(log, "studentNo", "StudentNo", "adminCompanyID", "AdminCompanyID");
+            return string.IsNullOrWhiteSpace(identifier) || identifier == "—"
+                ? $"{actorName} ({actorRole})"
+                : $"{actorName} · {identifier}";
+        }
         var adminId = Read(log, "adminID", "AdminID", "adminId", "AdminId");
         var studentId = Read(log, "studentID", "StudentID", "studentId", "StudentId");
         var userId = Read(log, "userID", "UserID", "userId", "UserId");

@@ -1,32 +1,147 @@
 @page "/sessions"
 @using System.Text.Json
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
 
-<div class="page-wrap">
-    <MudText Typo="Typo.h4" Class="page-title">Lab Sessions</MudText>
-    <MudText Class="muted mt-1 mb-6">Student time-in and time-out records from the LMS database.</MudText>
-    @if (_loading) { <MudProgressLinear Indeterminate="true" Color="Color.Error" Class="mb-4" /> }
-    else if (!string.IsNullOrWhiteSpace(_error)) { <MudAlert Severity="Severity.Warning" Class="mb-4">@_error</MudAlert> }
-    <MudPaper Elevation="0" Class="content-card pa-5">
-        <ApiDataTable Items="_rows" Columns="_columns" EmptyMessage="No laboratory sessions are in the database yet." />
-    </MudPaper>
+@{
+    var activeSessions = _rows.Where(IsActive).ToList();
+    var visibleRows = _rows
+        .Where(row => string.IsNullOrWhiteSpace(_search) || SearchText(row).Contains(_search, StringComparison.OrdinalIgnoreCase))
+        .Where(row => string.IsNullOrWhiteSpace(_roomFilter) || Read(row, "RoomName", "roomName").Equals(_roomFilter, StringComparison.OrdinalIgnoreCase))
+        .Where(row => _statusFilter == "All" || (_statusFilter == "Active" ? IsActive(row) : !IsActive(row)))
+        .ToList();
+}
+
+<div class="figma-page-heading mb-4">
+    <MudText Typo="Typo.h6">Lab sessions</MudText>
+    <MudText Typo="Typo.body2">Student time-in and time-out records.</MudText>
 </div>
 
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4">@_error</MudAlert>
+}
+
+<MudGrid Spacing="2" Class="figma-session-summary mb-3">
+    <MudItem xs="12" md="3"><MudPaper Class="figma-session-metric"><strong>@activeSessions.Count.ToString("D2")</strong><span>@(activeSessions.Count == 1 ? "Active session" : "Active sessions")</span></MudPaper></MudItem>
+    <MudItem xs="12" md="4"><MudPaper Class="figma-session-metric"><strong>@(activeSessions.Count > 0 ? Read(activeSessions[0], "PCName", "pcName") : "—")</strong><span>Current computer</span></MudPaper></MudItem>
+    <MudItem xs="12" md="5"><MudPaper Class="figma-session-metric"><strong>@DateTime.Now.ToString("MMM d, yyyy")</strong><span>Current session date</span></MudPaper></MudItem>
+</MudGrid>
+
+<MudGrid Spacing="2" Class="mb-3 figma-filter-row">
+    <MudItem xs="12" md="6">
+        <MudTextField @bind-Value="_search" Immediate="true" Placeholder="Search student, PC, or session ID"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+    </MudItem>
+    <MudItem xs="6" md="3">
+        <MudSelect T="string" @bind-Value="_roomFilter" Label="Room" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <MudSelectItem Value="@("")">All rooms</MudSelectItem>
+            @foreach (var room in _rows.Select(row => Read(row, "RoomName", "roomName")).Where(room => room != "—").Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                <MudSelectItem Value="@room">@room</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="6" md="3">
+        <MudSelect T="string" @bind-Value="_statusFilter" Label="Status" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <MudSelectItem Value="@("All")">All statuses</MudSelectItem>
+            <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+            <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
+        </MudSelect>
+    </MudItem>
+</MudGrid>
+
+<MudPaper Outlined="true" Class="figma-session-table rounded-lg overflow-hidden">
+    <MudTable Items="visibleRows" Dense="true" Hover="true" Elevation="0" Loading="_loading" LoadingProgressColor="Color.Primary">
+        <HeaderContent>
+            <MudTh>SESSION / STUDENT</MudTh><MudTh>ROOM / PC</MudTh><MudTh>TIME IN</MudTh><MudTh>TIME OUT</MudTh><MudTh>STATUS</MudTh><MudTh>ACTION</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Session / Student"><b>#@Read(context, "SessionID", "sessionID") · @Read(context, "StudentName", "studentName", "FullName", "fullName")</b><br /><span class="figma-secondary-line">@Read(context, "StudentNo", "studentNo")</span></MudTd>
+            <MudTd DataLabel="Room / PC"><b>@Read(context, "PCName", "pcName")</b><br /><span class="figma-secondary-line">@Read(context, "RoomName", "roomName")</span></MudTd>
+            <MudTd DataLabel="Time in">@FormatDate(Read(context, "TimeIn", "timeIn"))</MudTd>
+            <MudTd DataLabel="Time out">@FormatDate(Read(context, "TimeOut", "timeOut"))</MudTd>
+            <MudTd DataLabel="Status"><MudChip T="string" Size="Size.Small" Color="@(IsActive(context) ? Color.Success : Color.Default)" Variant="Variant.Filled">@(IsActive(context) ? "Active" : "Completed")</MudChip></MudTd>
+            <MudTd DataLabel="Action">
+                @if (IsActive(context))
+                {
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Disabled="_endingSession" OnClick="@(() => EndSession(context))">Time out</MudButton>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption">—</MudText>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent><MudText Typo="Typo.body2" Class="pa-4">No laboratory sessions match these filters.</MudText></NoRecordsContent>
+    </MudTable>
+    <MudDivider />
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="pa-3">
+        <MudText Typo="Typo.caption">Time out ends the student’s session and makes the computer available.</MudText>
+        <MudText Typo="Typo.caption">Showing @visibleRows.Count of @_rows.Count sessions</MudText>
+    </MudStack>
+</MudPaper>
+
 @code {
-    private readonly string[] _columns = ["SessionID", "StudentNo", "StudentName", "RoomName", "PCName", "TimeIn", "TimeOut", "DurationMinutes"];
-    private IReadOnlyCollection<JsonElement> _rows = Array.Empty<JsonElement>();
+    private List<JsonElement> _rows = new();
     private bool _loading = true;
+    private bool _endingSession;
+    private string _search = string.Empty;
+    private string _roomFilter = string.Empty;
+    private string _statusFilter = "All";
     private string? _error;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() => await LoadSessions();
+
+    private async Task LoadSessions()
     {
+        _loading = true;
+        _error = null;
         try
         {
             var result = await Api.GetAsync<JsonElement>("api/admin/sessions");
-            if (result.ValueKind != JsonValueKind.Array) _error = "Sessions could not be loaded. Check your admin session and the API/database connection.";
-            else _rows = result.EnumerateArray().ToArray();
+            if (result.ValueKind != JsonValueKind.Array) _error = "Sessions could not be loaded. Check your admin session and API/database connection.";
+            else _rows = result.EnumerateArray().ToList();
         }
         catch (Exception ex) { _error = $"Unable to connect to the LMS API: {ex.Message}"; }
         finally { _loading = false; }
+    }
+
+    private async Task EndSession(JsonElement session)
+    {
+        if (!int.TryParse(Read(session, "SessionID", "sessionID"), out var id) || id <= 0) return;
+        if (!await JS.InvokeAsync<bool>("confirm", "End this student's laboratory session?")) return;
+        _endingSession = true;
+        try
+        {
+            var success = await Api.SendSuccessAsync(HttpMethod.Put, $"api/admin/sessions/{id}/timeout");
+            Snackbar.Add(success ? "Student session ended." : "The session could not be ended.", success ? Severity.Success : Severity.Error);
+            if (success) await LoadSessions();
+        }
+        catch (Exception ex) { Snackbar.Add($"Unable to end session: {ex.Message}", Severity.Error); }
+        finally { _endingSession = false; }
+    }
+
+    private static bool IsActive(JsonElement row)
+    {
+        var timeOut = Read(row, "TimeOut", "timeOut", "EndTime", "endTime");
+        if (timeOut is "—" or "") return true;
+        var status = Read(row, "Status", "status", "SessionStatus", "sessionStatus");
+        return status.Equals("Active", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string SearchText(JsonElement row) => string.Join(" ", new[] { "SessionID", "StudentNo", "StudentName", "FullName", "PCName", "RoomName" }.Select(key => Read(row, key)));
+
+    private static string FormatDate(string value) => value is "—" or "" || !DateTime.TryParse(value, out var date) ? "—" : date.ToString("MMM d · h:mm tt");
+
+    private static string Read(JsonElement row, params string[] keys)
+    {
+        if (row.ValueKind != JsonValueKind.Object) return "—";
+        foreach (var property in row.EnumerateObject())
+            if (keys.Contains(property.Name, StringComparer.OrdinalIgnoreCase))
+                return property.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ? "—" : property.Value.ToString();
+        return "—";
     }
 }

@@ -2,6 +2,7 @@
 @using System.Text.Json
 @using Microsoft.AspNetCore.Components.Forms
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
+@inject LaboratoryManagementSystem.Web.Services.AdminProfilePhotoState ProfilePhotoState
 @inject ISnackbar Snackbar
 
 <div class="mb-4">
@@ -32,7 +33,7 @@ else if (_profile.ValueKind == JsonValueKind.Object)
                     <MudAvatar Size="Size.Large" Color="Color.Primary" Variant="Variant.Outlined">
                         @if (!string.IsNullOrWhiteSpace(_photoDataUrl))
                         {
-                            <MudImage Src="@_photoDataUrl" Alt="Admin profile photo" />
+                            <MudImage Src="@_photoDataUrl" Alt="Admin profile photo" Style="width:100%;height:100%;object-fit:cover;" />
                         }
                         else
                         {
@@ -138,8 +139,18 @@ else if (_profile.ValueKind == JsonValueKind.Object)
         var photo = await Api.GetAsync<JsonElement>("api/admin/me/photo");
         if (photo.ValueKind == JsonValueKind.Object &&
             photo.TryGetProperty("contentType", out var type) &&
-            photo.TryGetProperty("contentBase64", out var data))
+            photo.TryGetProperty("contentBase64", out var data) &&
+            !string.IsNullOrWhiteSpace(type.GetString()) &&
+            !string.IsNullOrWhiteSpace(data.GetString()))
+        {
             _photoDataUrl = $"data:{type.GetString()};base64,{data.GetString()}";
+            ProfilePhotoState.Set(_photoDataUrl);
+        }
+        else
+        {
+            _photoDataUrl = null;
+            ProfilePhotoState.Set(null);
+        }
     }
 
     private async Task UploadPhoto(InputFileChangeEventArgs args)

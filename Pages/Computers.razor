@@ -49,7 +49,7 @@
             <MudSelectItem Value="@("Available")">Available</MudSelectItem>
             <MudSelectItem Value="@("In Use")">In Use</MudSelectItem>
             <MudSelectItem Value="@("Under Maintenance")">Under Maintenance</MudSelectItem>
-            <MudSelectItem Value="@("Flagged")">Flagged</MudSelectItem>
+            <MudSelectItem Value="@("Not Available")">Not Available</MudSelectItem>
         </MudSelect>
     </MudItem>
 </MudGrid>
@@ -75,6 +75,13 @@
             <MudTd Style="@_center">
                 <MudStack Row="true" Spacing="1" Justify="Justify.Center" AlignItems="AlignItems.Center" Wrap="Wrap.NoWrap">
                     <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => OpenEditPcDialog(context))">Edit</MudLink>
+                    <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                    <MudSelect T="string" Value="@GetSettableStatus(context)" ValueChanged="@((string status) => SetPCStatus(context, status))"
+                               Dense="true" Variant="Variant.Text" Disabled="@(GetStatusLabel(context) == "In Use")" Style="width: 155px;">
+                        <MudSelectItem Value="@("Available")">Available</MudSelectItem>
+                        <MudSelectItem Value="@("Not Available")">Not Available</MudSelectItem>
+                        <MudSelectItem Value="@("Under Maintenance")">Under Maintenance</MudSelectItem>
+                    </MudSelect>
                     <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
                     <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => DeletePC(context))">Delete</MudLink>
                 </MudStack>
@@ -113,9 +120,8 @@
             <MudItem xs="12" sm="6">
                 <MudSelect T="string" @bind-Value="_newPCStatus" Label="Status" Variant="Variant.Outlined">
                     <MudSelectItem Value="@("Available")">Available</MudSelectItem>
-                    <MudSelectItem Value="@("In Use")">In Use</MudSelectItem>
                     <MudSelectItem Value="@("Under Maintenance")">Under Maintenance</MudSelectItem>
-                    <MudSelectItem Value="@("Flagged")">Flagged</MudSelectItem>
+                    <MudSelectItem Value="@("Not Available")">Not Available</MudSelectItem>
                 </MudSelect>
             </MudItem>
         </MudGrid>
@@ -129,7 +135,7 @@
 </MudDialog>
 
 @code {
-    private const int PageSize = 7;
+    private const int PageSize = 10;
     private const string _thStyle = "background-color: var(--mud-palette-primary-hover); color: var(--mud-palette-primary); font-weight: 600; text-align: center;";
     private const string _center = "text-align: center;";
     private readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
@@ -147,7 +153,7 @@
     private string? _error;
 
     private IEnumerable<JsonElement> _filteredPCs => _pcs
-
+        .Where(p => _selectedRoomFilter == "All" || GetRoomName(p).Equals(_selectedRoomFilter, StringComparison.OrdinalIgnoreCase))
         .Where(p => string.IsNullOrWhiteSpace(_search) || GetPCName(p).Contains(_search, StringComparison.OrdinalIgnoreCase))
         .Where(p => string.IsNullOrWhiteSpace(_statusFilter) || GetStatusLabel(p).Equals(_statusFilter, StringComparison.OrdinalIgnoreCase));
 
@@ -211,7 +217,7 @@
         _editingPC = pc;
         _newPCRoomId = ReadInt(pc, "roomID", "RoomID");
         _newPCName = Read(pc, "pcName", "PCName");
-        _newPCStatus = GetStatusLabel(pc);
+        _newPCStatus = GetSettableStatus(pc);
         _pcDialogOpen = true;
     }
 
@@ -263,6 +269,26 @@
         catch (Exception ex) { Snackbar.Add("Delete failed: " + ex.Message, Severity.Error); }
     }
 
+    private string GetSettableStatus(JsonElement pc) => GetStatusLabel(pc) switch
+    {
+        "Not Available" => "Not Available",
+        "Under Maintenance" => "Under Maintenance",
+        _ => "Available"
+    };
+
+    private async Task SetPCStatus(JsonElement pc, string status)
+    {
+        var id = ReadInt(pc, "pcID", "PCID");
+        if (id <= 0 || status is not ("Available" or "Not Available" or "Under Maintenance")) return;
+        try
+        {
+            var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/pcs/{id}/status", status);
+            Snackbar.Add(ok ? $"{GetPCName(pc)} set to {status}." : "Status could not be changed.", ok ? Severity.Success : Severity.Error);
+            if (ok) await LoadData();
+        }
+        catch (Exception ex) { Snackbar.Add($"Status update failed: {ex.Message}", Severity.Error); }
+    }
+
     // Helpers
     private string GetPCName(JsonElement row) => Read(row, "pcName", "PCName");
     private string GetRoomName(JsonElement row) => Read(row, "roomName", "RoomName");
@@ -284,6 +310,7 @@
         "Available" => Color.Success,
         "In Use" => Color.Info,
         "Under Maintenance" => Color.Warning,
+        "Not Available" => Color.Error,
         "Flagged" => Color.Error,
         _ => Color.Default
     };

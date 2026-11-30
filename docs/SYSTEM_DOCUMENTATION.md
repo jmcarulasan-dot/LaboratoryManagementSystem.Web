@@ -68,7 +68,8 @@
 
 ## Feature map by client
 
-- **Admin website pages:** `/login`, `/`, `/students`, `/staff`, `/rooms-pcs`, `/vouchers`, `/sessions`, `/reports`, `/logs`, `/notifications`, `/settings`, and `/student-access`.
+- **Admin website pages:** `/login`, `/`, `/students`, `/staff`, `/rooms-pcs`, `/vouchers`, `/sessions`, `/reports`, `/logs`, `/notifications`, and `/settings`.
+- **Student web page:** `/student-access` is the voucher-only lab computer screen. Students do not sign in on the lab PC.
 - **Flutter student tabs:** Home, Laboratory PCs, My vouchers, My sessions, and My profile. Login includes student registration, MFA setup/verification, and a pending-registration state.
 - **Main API route groups:** `/api/login`, `/api/admin`, `/api/rooms`, `/api/pcs`, and `/api/student`. The admin route group covers dashboard, student/staff administration, sessions, vouchers, reports, logs, notifications, and account operations.
 - **Data tables:** Admins, Students, Rooms, PCs, Vouchers, Sessions, AuditLogs, and Notifications.

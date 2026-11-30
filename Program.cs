@@ -15,6 +15,7 @@ var apiBaseUri = Uri.TryCreate(configuredApiBaseUrl, UriKind.Absolute, out var c
     : CreateLocalApiBaseUri(builder.HostEnvironment.BaseAddress);
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = apiBaseUri });
 builder.Services.AddScoped<ApiClient>();
+builder.Services.AddScoped<AdminProfilePhotoState>();
 
 await builder.Build().RunAsync();
 

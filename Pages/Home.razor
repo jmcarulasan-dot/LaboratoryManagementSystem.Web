@@ -7,10 +7,15 @@
 
 <MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
 
-    <MudStack Spacing="0" Class="mb-6">
-        <MudText Typo="Typo.overline" Color="Color.Error">Welcome back, Administrators!</MudText>
-        <MudText Typo="Typo.h4">Dashboard</MudText>
-        <MudText Typo="Typo.body2" Class="mud-text-secondary">Here's what's happening in your software laboratory today.</MudText>
+    <MudStack Spacing="0" Class="figma-page-heading mb-4">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
+            <div>
+                <MudText Typo="Typo.overline" Color="Color.Error">ADMINISTRATION</MudText>
+                <MudText Typo="Typo.h4">Laboratory overview</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">Here’s what’s happening in your software laboratory today.</MudText>
+            </div>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@DateTime.Now.ToString("dddd, MMMM d, yyyy")</MudText>
+        </MudStack>
     </MudStack>
 
     @if (!string.IsNullOrWhiteSpace(_error))
@@ -27,28 +32,22 @@
     }
     else
     {
-        <MudGrid Spacing="3" Class="mb-6">
+        <MudGrid Spacing="3" Class="figma-stat-grid mb-4">
             @foreach (var s in Stats)
             {
                 <MudItem xs="12" sm="6" lg="3">
-                    <MudPaper Outlined="true" Class="pa-4">
-                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
-                            <MudAvatar Color="@s.Color" Variant="Variant.Outlined" Rounded="true">
-                                <MudIcon Icon="@s.Icon" />
-                            </MudAvatar>
-                            <MudStack Spacing="0">
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@s.Label.ToUpper()</MudText>
-                                <MudText Typo="Typo.h4">@s.Value</MudText>
-                            </MudStack>
-                        </MudStack>
+                    <MudPaper Outlined="true" Class="figma-stat-card">
+                        <MudText Typo="Typo.body2">@s.Label</MudText>
+                        <MudText Typo="Typo.h3" Class="figma-stat-value">@s.Value.ToString("D2")</MudText>
+                        <MudText Typo="Typo.caption">@GetStatFootnote(s.Label)</MudText>
                     </MudPaper>
                 </MudItem>
             }
         </MudGrid>
 
-        <MudGrid Spacing="3">
+        <MudGrid Spacing="3" Class="figma-dashboard-grid">
             <MudItem xs="12" lg="8">
-                <MudPaper Outlined="true" Class="pa-4">
+                <MudPaper Outlined="true" Class="figma-dashboard-card pa-4">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
                         <MudStack Spacing="0">
                             <MudText Typo="Typo.h6">Active Sessions</MudText>
@@ -60,17 +59,15 @@
 
                     @if (_activeSessionsList.Count == 0)
                     {
-                        <MudText Align="Align.Center" Class="mud-text-secondary py-8">No active sessions at the moment.</MudText>
+                        <MudText Align="Align.Center" Class="mud-text-secondary py-4">No active sessions at the moment.</MudText>
                     }
                     else
                     {
                         <MudTable Items="_activeSessionsList" Dense="true" Hover="true" Elevation="0">
                             <HeaderContent>
                                 <MudTh>STUDENT</MudTh>
-                                <MudTh>ROOM</MudTh>
-                                <MudTh>PC NUMBER</MudTh>
+                                <MudTh>PC / ROOM</MudTh>
                                 <MudTh>TIME IN</MudTh>
-                                <MudTh>TIME OUT</MudTh>
                                 <MudTh>ACTION</MudTh>
                             </HeaderContent>
                             <RowTemplate>
@@ -78,10 +75,8 @@
                                     <MudText Typo="Typo.body2"><b>@GetStudentName(context)</b></MudText>
                                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@GetStudentNumber(context)</MudText>
                                 </MudTd>
-                                <MudTd>@GetRoomName(context)</MudTd>
-                                <MudTd>@GetPCNumber(context)</MudTd>
+                                <MudTd><b>@GetPCNumber(context)</b><br /><span class="figma-secondary-line">@GetRoomName(context)</span></MudTd>
                                 <MudTd>@FormatTimeIn(context)</MudTd>
-                                <MudTd>@FormatTimeOut(context)</MudTd>
                                 <MudTd>
                                     @if (IsSessionActive(context))
                                     {
@@ -100,7 +95,7 @@
             </MudItem>
 
             <MudItem xs="12" lg="4">
-                <MudPaper Outlined="true" Class="pa-4">
+                <MudPaper Outlined="true" Class="figma-dashboard-card pa-4">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
                         <MudStack Spacing="0">
                             <MudText Typo="Typo.h6">Recent Activity</MudText>
@@ -112,7 +107,7 @@
 
                     @if (_recentActivity.Count == 0)
                     {
-                        <MudText Align="Align.Center" Class="mud-text-secondary py-8">No recent activity.</MudText>
+                        <MudText Align="Align.Center" Class="mud-text-secondary py-4">No recent activity.</MudText>
                     }
                     else
                     {
@@ -140,12 +135,12 @@
 </MudContainer>
 
 @code {
-    private IEnumerable<(string Label, int Value, string Icon, Color Color)> Stats => new[]
+    private IEnumerable<(string Label, int Value)> Stats => new[]
 {
-    ("Total Students",     _totalStudents,  Icons.Material.Outlined.Groups,   Color.Error),
-    ("Active Sessions",    _activeSessions, Icons.Material.Outlined.Schedule, Color.Warning),
-    ("Available PCs",      _availablePCs,   Icons.Material.Outlined.Computer, Color.Success),
-    ("Under Maintenance",  _maintenancePCs, Icons.Material.Outlined.Build,    Color.Warning),
+    ("Total students",     _totalStudents),
+    ("Active sessions",    _activeSessions),
+    ("Available PCs",      _availablePCs),
+    ("Under maintenance",  _maintenancePCs),
 };
     private JsonElement? _dashboard;
     private List<JsonElement> _sessions = new();
@@ -220,6 +215,14 @@
                 return value.GetInt32();
         return 0;
     }
+
+    private string GetStatFootnote(string label) => label switch
+    {
+        "Total students" => "Approved accounts",
+        "Active sessions" => "Students currently checked in",
+        "Available PCs" => $"Across {_pcs.Select(GetRoomName).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase).Count()} laboratories",
+        _ => "Needs administrator attention"
+    };
 
     private static bool IsSessionActive(JsonElement session)
     {

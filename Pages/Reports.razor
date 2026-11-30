@@ -221,7 +221,7 @@
     private record TabItem(string Key, string Label);
     private record AttendanceRow(DateTime TimeIn, DateTime? TimeOut, string Student, string Room, string Pc)
     {
-        public TimeSpan? Duration => TimeOut.HasValue ? TimeOut.Value - TimeIn : null;
+        public TimeSpan? Duration => (TimeOut ?? DateTime.Now) - TimeIn;
     }
     private record UsageRow(string Room, string Pc, int Sessions, int Students, TimeSpan Total, DateTime LastUsed);
     private record SummaryItem(string Label, string Value);
@@ -244,7 +244,7 @@
     private readonly string[] _monthNames = CultureInfo.InvariantCulture.DateTimeFormat.MonthNames.Take(12).ToArray();
 
     private string _report = "attendance";
-    private string _mode = "month";            // all | week | day | month
+    private string _mode = "all";              // all | week | day | month
     private int _month = DateTime.Today.Month;
     private int _page = 1;
     private bool _loading;
@@ -367,41 +367,25 @@
         OpenDetails("Voucher details", fields);
     }
 
-    // ---------- Attendance + Usage (from the activity logs) ----------
+    // ---------- Attendance + Usage (from persisted session records) ----------
     private async Task BuildLogReports(DateTime from, DateTime to)
     {
-        var result = await Api.GetAsync<JsonElement>("api/admin/logs");
-        var logs = result.ValueKind == JsonValueKind.Array ? result.EnumerateArray().ToList() : new List<JsonElement>();
+        var report = _report == "usage" ? "usage" : "attendance";
+        var range = _mode == "all" ? "" : $"?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}";
+        var result = await Api.GetAsync<JsonElement>($"api/admin/reports/{report}{range}");
+        if (result.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("The API did not return session records. Check the API and database connection.");
 
-        var entries = logs
-            .Select(l => new { Action = Read(l, "action", "eventType"), User = GetUser(l), Detail = Read(l, "description", "detail", "message"), Time = GetDateTime(l) })
-            .Where(e => e.Time.HasValue)
-            .Select(e => new { e.Action, e.User, e.Detail, Time = e.Time!.Value })
-            .OrderBy(e => e.Time)
+        _attendance = result.EnumerateArray()
+            .Select(row => new AttendanceRow(
+                ParseDate(Read(row, "TimeIn")) ?? DateTime.MinValue,
+                ParseDate(Read(row, "TimeOut")),
+                FirstValue(row, "StudentName", "StudentNo", "StudentID"),
+                FirstValue(row, "RoomName"),
+                FirstValue(row, "PCName")))
+            .Where(row => row.TimeIn != DateTime.MinValue)
+            .OrderByDescending(row => row.TimeIn)
             .ToList();
-
-        var rows = new List<AttendanceRow>();
-        foreach (var group in entries.GroupBy(e => e.User))
-        {
-            var list = group.ToList();
-            for (var i = 0; i < list.Count; i++)
-            {
-                if (!IsAction(list[i].Action, "TimeIn")) continue;
-                if (list[i].Time.Date < from || list[i].Time.Date > to) continue;
-
-                DateTime? timeOut = null;
-                for (var j = i + 1; j < list.Count; j++)
-                {
-                    if (IsAction(list[j].Action, "TimeIn")) break;
-                    if (IsAction(list[j].Action, "TimeOut")) { timeOut = list[j].Time; break; }
-                }
-
-                var (room, pc) = SplitDetail(list[i].Detail);
-                rows.Add(new AttendanceRow(list[i].Time, timeOut, list[i].User, room, pc));
-            }
-        }
-
-        _attendance = rows.OrderByDescending(r => r.TimeIn).ToList();
 
         _usage = _attendance
             .GroupBy(r => (r.Room, r.Pc))
@@ -412,7 +396,7 @@
             .ToList();
 
         var totalTime = TimeSpan.FromTicks(_attendance.Sum(a => a.Duration?.Ticks ?? 0));
-        var finished = _attendance.Count(a => a.Duration.HasValue);
+        var finished = _attendance.Count(a => a.TimeOut.HasValue);
 
         if (_report == "attendance")
         {
@@ -435,6 +419,18 @@
                 new("Busiest PC", busiest is null ? "—" : $"{busiest.Pc} ({busiest.Sessions})")
             };
         }
+    }
+
+    private static DateTime? ParseDate(string value) => DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dt) ? dt : null;
+
+    private static string FirstValue(JsonElement row, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var value = Read(row, name);
+            if (!string.IsNullOrWhiteSpace(value) && value != "—") return value;
+        }
+        return "—";
     }
 
     // ---------- Voucher report ----------

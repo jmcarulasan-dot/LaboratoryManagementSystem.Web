@@ -7,221 +7,181 @@
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<MudLayout>
-    <MudAppBar Elevation="0" Class="border-b">
-        <MudText Typo="Typo.h6">@_pageTitle</MudText>
-        <MudSpacer />
-        
-        <MudBadge Content="@_notificationCount" Color="Color.Error" Overlap="true" Class="mx-3">
-            <MudIconButton Icon="@Icons.Material.Outlined.NotificationsNone" Size="Size.Small"
-                           AriaLabel="Notifications" OnClick="NavigateToNotifications" />
-        </MudBadge>
-        <MudAvatar Size="Size.Small" Color="Color.Primary">@GetInitials()</MudAvatar>
-    </MudAppBar>
+<div class="lms-shell">
+    <aside class="lms-sidebar">
+        <a class="lms-brand" href="/" aria-label="ACLC Software Lab dashboard">
+            <img src="aclc_logo.png" alt="" />
+            <span><strong>ACLC SOFTWARE LAB</strong><small>ADMIN PORTAL</small></span>
+        </a>
 
-    <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Persistent" Elevation="0" Width="280px">
-        <MudStack Justify="Justify.SpaceBetween" Class="mud-height-full pa-4">
-            <MudStack Spacing="4">
-                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
-                    <MudImage Src="aclc_logo.png" Alt="ACLC College of Mandaue" Width="60" Height="60" ObjectFit="ObjectFit.Contain" Style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));" />
+        <div class="lms-nav-label">Workspace</div>
+        <nav class="lms-nav" aria-label="Main navigation">
+            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Dashboard">Dashboard</MudNavLink>
+            <MudNavLink Href="/users" Icon="@Icons.Material.Outlined.PersonOutline">User management</MudNavLink>
+            <MudNavLink Href="/computers" Icon="@Icons.Material.Outlined.Computer">Computer management</MudNavLink>
+            <MudNavLink Href="/logs" Icon="@Icons.Material.Outlined.Tune">Log management</MudNavLink>
+            <MudNavLink Href="/sessions" Icon="@Icons.Material.Outlined.History">Lab sessions</MudNavLink>
+            <MudNavLink Href="/reports" Icon="@Icons.Material.Outlined.DesktopWindows">Reports</MudNavLink>
+            <MudNavLink Href="/vouchers" Icon="@Icons.Material.Outlined.ConfirmationNumber">Vouchers</MudNavLink>
+        </nav>
 
-                    <MudStack Spacing="0">
-                        <MudText Typo="Typo.subtitle1" Color="Color.Inherit" Style="font-weight:700;">Software Lab</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Inherit">Admin Portal</MudText>
-                    </MudStack>
-                </MudStack>
+        <div class="lms-sidebar-account">
+            <span class="lms-nav-label">Account</span>
+            <a class="lms-settings-link @(IsCurrent("settings") ? "active" : "")" href="/settings">Profile &amp; settings</a>
+            <button class="lms-signout-link" @onclick="SignOut">Sign out</button>
+        </div>
+    </aside>
 
-                <MudStack Spacing="1">
-                    <MudText Typo="Typo.overline" Color="Color.Inherit" Class="px-2">Main Menu</MudText>
-                    <MudNavMenu Color="Color.Inherit">
-                        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Dashboard">Dashboard</MudNavLink>
-                        <MudNavLink Href="/users" Icon="@Icons.Material.Outlined.PeopleAlt">User Management</MudNavLink>
-                        <MudNavLink Href="/computers" Icon="@Icons.Material.Outlined.Computer">Computer Management</MudNavLink>
-                        <MudNavLink Href="/logs" Icon="@Icons.Material.Outlined.ReceiptLong">Log Management</MudNavLink>
-                        <MudNavLink Href="/sessions" Icon="@Icons.Material.Outlined.Schedule">Lab Sessions</MudNavLink>
-                        <MudNavLink Href="/reports" Icon="@Icons.Material.Outlined.BarChart">Reports</MudNavLink>
-                        <MudNavLink Href="/vouchers" Icon="@Icons.Material.Outlined.ConfirmationNumber">Vouchers</MudNavLink>
-                    </MudNavMenu>
-                </MudStack>
-            </MudStack>
+    <div class="lms-workspace">
+        <header class="lms-topbar">
+            <div class="lms-topbar-title">@_pageTitle</div>
+            <div class="lms-topbar-context"><span>ACLC Mandaue</span><span class="lms-crumb-separator">/</span><span>Administration</span></div>
+            <div class="lms-topbar-user">
+                <span class="lms-topbar-avatar">
+                    @if (!string.IsNullOrWhiteSpace(_profilePhotoUrl))
+                    {
+                        <img src="@_profilePhotoUrl" alt="Admin profile" />
+                    }
+                    else
+                    {
+                        @GetInitials()
+                    }
+                </span>
+                <span>@_adminName</span>
+            </div>
+        </header>
 
-            <MudStack Spacing="3">
-                <MudDivider />
-                <MudText Typo="Typo.overline" Color="Color.Inherit" Class="px-2">Account</MudText>
-                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="px-2">
-                    <MudAvatar Size="Size.Small">@GetInitials()</MudAvatar>
-                    <MudStack Spacing="0" Class="flex-grow-1">
-                        <MudText Typo="Typo.body2" Color="Color.Inherit" Style="font-weight:600;">Profile &amp; Settings</MudText>
-                        <MudText Typo="Typo.caption" Color="Color.Inherit">Technical Admin</MudText>
-                    </MudStack>
-                    <MudIconButton Icon="@Icons.Material.Outlined.Settings" Size="Size.Small" Color="Color.Inherit"
-                                   OnClick="NavigateToSettings" />
-                </MudStack>
-                <MudButton Variant="Variant.Filled" Color="Color.Default" FullWidth="true"
-                           StartIcon="@Icons.Material.Outlined.Logout" OnClick="SignOut">Log Out</MudButton>
-                <MudText Typo="Typo.caption" Color="Color.Inherit" Align="Align.Center">© 2026 ACLC College of Mandaue</MudText>
-            </MudStack>
-        </MudStack>
-    </MudDrawer>
-
-    <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.False" Class="pa-6">
-            @Body
-        </MudContainer>
-    </MudMainContent>
-</MudLayout>
+        <main class="lms-main">
+            <div class="lms-content">
+                @Body
+            </div>
+            <footer class="lms-footer"><span>LMS · Administration workspace</span><span>@DateTime.Now.ToString("MMM d, yyyy")</span></footer>
+        </main>
+    </div>
+</div>
 
 @code {
-    private const string NavStyle = "height:44px; min-height:44px; display:flex; align-items:center; font-size:14px; line-height:1; padding:0 14px; box-shadow:none;";
-
-    private bool _drawerOpen = true;
-    private string _adminName = "Administrator";
-    private string _adminCompanyId = string.Empty;
+    private string _adminName = "Technical Admin";
     private string? _profilePhotoUrl;
     private string _pageTitle = "Dashboard";
-    private int _notificationCount = 3;
 
     [Inject] private LaboratoryManagementSystem.Web.Services.ApiClient Api { get; set; } = default!;
+    [Inject] private LaboratoryManagementSystem.Web.Services.AdminProfilePhotoState ProfilePhotoState { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
         Navigation.LocationChanged += OnLocationChanged;
+        ProfilePhotoState.Changed += OnProfilePhotoChanged;
         UpdatePageTitle();
-
         try
         {
             var profile = await Api.GetAsync<System.Text.Json.JsonElement>("api/admin/me");
-            if (profile.ValueKind != System.Text.Json.JsonValueKind.Object) return;
-
-            _adminName = Read(profile, "fullName", "FullName") ?? _adminName;
-            _adminCompanyId = Read(profile, "companyID", "CompanyID") ?? string.Empty;
-
-            var photo = await Api.GetAsync<System.Text.Json.JsonElement>("api/admin/me/photo");
-            if (photo.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                photo.TryGetProperty("contentType", out var contentType) &&
-                photo.TryGetProperty("contentBase64", out var contentBase64))
-            {
-                _profilePhotoUrl = $"data:{contentType.GetString()};base64,{contentBase64.GetString()}";
-            }
+            if (profile.ValueKind == System.Text.Json.JsonValueKind.Object)
+                _adminName = Read(profile, "fullName", "FullName") ?? _adminName;
+            await LoadProfilePhoto();
         }
         catch { }
+    }
+
+    private async Task LoadProfilePhoto()
+    {
+        if (!string.IsNullOrWhiteSpace(ProfilePhotoState.DataUrl))
+        {
+            _profilePhotoUrl = ProfilePhotoState.DataUrl;
+            return;
+        }
+
+        var photo = await Api.GetAsync<System.Text.Json.JsonElement>("api/admin/me/photo");
+        if (photo.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            photo.TryGetProperty("contentType", out var type) &&
+            photo.TryGetProperty("contentBase64", out var data) &&
+            !string.IsNullOrWhiteSpace(type.GetString()) &&
+            !string.IsNullOrWhiteSpace(data.GetString()))
+        {
+            _profilePhotoUrl = $"data:{type.GetString()};base64,{data.GetString()}";
+            ProfilePhotoState.Set(_profilePhotoUrl);
+        }
+    }
+
+    private void OnProfilePhotoChanged()
+    {
+        _profilePhotoUrl = ProfilePhotoState.DataUrl;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         UpdatePageTitle();
-        InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void UpdatePageTitle()
     {
-        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-        var path = uri.AbsolutePath.Trim('/').ToLowerInvariant();
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
         _pageTitle = path switch
         {
             "" => "Dashboard",
-            "users" => "User Management",
-            "computers" => "Computer Management",
-            "logs" => "Log Management",
+            "users" => "User management",
+            "computers" => "Computer management",
+            "logs" => "Log management",
+            "sessions" => "Lab sessions",
             "reports" => "Reports",
-            "notifications" => "Notifications",
             "vouchers" => "Vouchers",
-            "settings" => "Settings",
+            "settings" => "Profile & settings",
+            "notifications" => "Notifications",
             _ => "Dashboard"
         };
     }
 
+    private bool IsCurrent(string path) => Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.Trim('/').Equals(path, StringComparison.OrdinalIgnoreCase);
+
     private string GetInitials()
     {
         var parts = _adminName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length > 1
-            ? $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}"
-            : parts.Length == 1 ? parts[0][..1].ToUpperInvariant() : "A";
+        return parts.Length > 1 ? $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}" : parts.Length == 1 ? parts[0][..1].ToUpperInvariant() : "A";
     }
 
     private static string? Read(System.Text.Json.JsonElement profile, params string[] keys)
     {
         foreach (var property in profile.EnumerateObject())
-            if (keys.Contains(property.Name, StringComparer.OrdinalIgnoreCase))
-                return property.Value.ValueKind == System.Text.Json.JsonValueKind.String
-                    ? property.Value.GetString()
-                    : property.Value.ToString();
+            if (keys.Contains(property.Name, StringComparer.OrdinalIgnoreCase) && property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                return property.Value.GetString();
         return null;
     }
 
     private async Task SignOut()
     {
+        ProfilePhotoState.Set(null);
         await Api.LogoutAsync();
         Navigation.NavigateTo("/login", replace: true);
     }
 
-    private void NavigateToSettings() => Navigation.NavigateTo("/settings");
-    private void NavigateToNotifications() => Navigation.NavigateTo("/notifications");
-
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        ProfilePhotoState.Changed -= OnProfilePhotoChanged;
+    }
 
     private MudTheme _theme = new()
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#C93232",
-            PrimaryContrastText = "#ffffff",
-            Secondary = "#A31D1D",
-            SecondaryContrastText = "#ffffff",
-            Tertiary = "#FDECEC",
-            Background = "#FFFFFF",
-            Surface = "#FFFFFF",
-            AppbarBackground = "#FFFFFF",
-            AppbarText = "#1A1A1A",
-            DrawerBackground = "#C93232",
-            DrawerText = "#FFFFFF",
-            DrawerIcon = "#FFFFFF",
-            TextPrimary = "#1A1A1A",
-            TextSecondary = "#6B6B6B",
-            ActionDefault = "#6B6B6B",
-            ActionDisabled = "#C0C0C0",
-            ActionDisabledBackground = "#F0F0F0",
-            Divider = "#E2DEDE",
-            DividerLight = "#E2DEDE",
-            TableLines = "#E2DEDE",
-            LinesDefault = "#E2DEDE",
-            LinesInputs = "#D0D0D0",
-            Info = "#3B82F6",
-            Success = "#22C55E",
-            Warning = "#F59E0B",
-            Error = "#C93232",
-            OverlayLight = "#FFFFFF80",
-            OverlayDark = "#00000080"
-        },
-        PaletteDark = new PaletteDark
-        {
-            Primary = "#C93232",
-            Surface = "#1E1E1E",
-            Background = "#121212"
+            Primary = "#C51F32", PrimaryContrastText = "#FFFFFF", Secondary = "#19243D", Tertiary = "#FBEAEC",
+            Background = "#F4F5FA", Surface = "#FFFFFF", AppbarBackground = "#FFFFFF", AppbarText = "#17233D",
+            DrawerBackground = "#FFFFFF", DrawerText = "#65738E", DrawerIcon = "#625A5A", TextPrimary = "#17233D",
+            TextSecondary = "#667692", Divider = "#E0E5EF", LinesDefault = "#E0E5EF", LinesInputs = "#DDE4EE",
+            Success = "#07845C", Warning = "#A95A00", Error = "#C51F32", Info = "#315EAA"
         },
         Typography = new Typography
         {
-            Default = new DefaultTypography
-            {
-                FontFamily = new[] { "Inter", "system-ui", "-apple-system", "sans-serif" },
-                FontSize = "12.5px",
-                FontWeight = "400",
-                LineHeight = "1.5",
-                LetterSpacing = "0.01em"
-            },
-            H1 = new H1Typography { FontSize = "22px", FontWeight = "700", FontFamily = new[] { "Inter" }, LineHeight = "1.2" },
-            H2 = new H2Typography { FontSize = "20px", FontWeight = "700", FontFamily = new[] { "Inter" }, LineHeight = "1.2" },
-            H3 = new H3Typography { FontSize = "18px", FontWeight = "600", FontFamily = new[] { "Inter" }, LineHeight = "1.3" },
-            H4 = new H4Typography { FontSize = "16px", FontWeight = "600", FontFamily = new[] { "Inter" }, LineHeight = "1.3" },
-            H5 = new H5Typography { FontSize = "14px", FontWeight = "600", FontFamily = new[] { "Inter" }, LineHeight = "1.4" },
-            H6 = new H6Typography { FontSize = "13px", FontWeight = "600", FontFamily = new[] { "Inter" }, LineHeight = "1.4" },
-            Subtitle1 = new Subtitle1Typography { FontSize = "12.5px", FontWeight = "500", FontFamily = new[] { "Inter" }, LineHeight = "1.5" },
-            Subtitle2 = new Subtitle2Typography { FontSize = "12px", FontWeight = "500", FontFamily = new[] { "Inter" }, LineHeight = "1.5" },
-            Body1 = new Body1Typography { FontSize = "12.5px", FontWeight = "400", FontFamily = new[] { "Inter" }, LineHeight = "1.5" },
-            Body2 = new Body2Typography { FontSize = "12px", FontWeight = "400", FontFamily = new[] { "Inter" }, LineHeight = "1.5" },
-            Button = new ButtonTypography { FontSize = "12px", FontWeight = "600", FontFamily = new[] { "Inter" }, TextTransform = "none" },
-            Caption = new CaptionTypography { FontSize = "10.5px", FontWeight = "400", FontFamily = new[] { "Inter" }, LineHeight = "1.4" },
-            Overline = new OverlineTypography { FontSize = "10.5px", FontWeight = "700", FontFamily = new[] { "Inter" }, TextTransform = "uppercase", LetterSpacing = "0.08em" }
+            Default = new DefaultTypography { FontFamily = new[] { "Inter", "system-ui", "sans-serif" }, FontSize = "14px", LineHeight = "1.5" },
+            H1 = new H1Typography { FontSize = "32px", FontWeight = "700", FontFamily = new[] { "Inter" }, LineHeight = "1.15" },
+            H2 = new H2Typography { FontSize = "30px", FontWeight = "700", FontFamily = new[] { "Inter" }, LineHeight = "1.2" },
+            H3 = new H3Typography { FontSize = "24px", FontWeight = "700", FontFamily = new[] { "Inter" }, LineHeight = "1.25" },
+            H4 = new H4Typography { FontSize = "20px", FontWeight = "700", FontFamily = new[] { "Inter" }, LineHeight = "1.3" },
+            H5 = new H5Typography { FontSize = "18px", FontWeight = "650", FontFamily = new[] { "Inter" }, LineHeight = "1.35" },
+            H6 = new H6Typography { FontSize = "16px", FontWeight = "650", FontFamily = new[] { "Inter" }, LineHeight = "1.4" },
+            Button = new ButtonTypography { FontSize = "13px", FontWeight = "650", FontFamily = new[] { "Inter" }, TextTransform = "none" }
         }
     };
 }

@@ -1,0 +1,227 @@
+@page "/student-access"
+@layout LoginLayout
+@using System.Net.Http.Json
+@using System.Text.Json
+@implements IDisposable
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>Student Access</PageTitle>
+
+@if (_active)
+{
+    <main class="lab-desktop lab-desktop-real" aria-label="Laboratory desktop">
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <MudAlert Severity="@_severity" Variant="Variant.Filled" Class="lab-desktop-alert">@_message</MudAlert>
+        }
+        <div class="lab-session-controls">
+            <button type="button" class="lab-session-toggle" aria-expanded="@_sessionDetailsExpanded" @onclick="ToggleSessionDetails">
+                <span class="lab-live-dot"></span>
+                <span class="lab-toggle-copy"><small>TIME AND DATE</small><b>@_clockNow.ToString("MMM d · h:mm tt")</b></span>
+                <span class="lab-session-chevron">&gt;</span>
+            </button>
+            @if (_sessionDetailsExpanded)
+            {
+                <MudPaper Class="lab-session-overlay" Elevation="8">
+                    <div class="lab-overlay-heading">
+                        <div><div class="lab-overlay-title"><span class="lab-live-dot"></span><b>Session details</b></div><div class="lab-overlay-computer">Active laboratory session</div></div>
+                        <button type="button" class="lab-session-collapse" aria-label="Collapse session details" @onclick="ToggleSessionDetails">&times;</button>
+                    </div>
+                    <div class="lab-overlay-details">
+                        <span><small>ROOM</small><b>@_roomName</b></span>
+                        <span><small>COMPUTER</small><b>@_pcName</b></span>
+                        <span><small>TIME IN</small><b>@_timeIn.ToString("MMM d, h:mm:ss tt")</b></span>
+                        <span><small>TIME OUT</small><b>Not ended</b></span>
+                        <span><small>ELAPSED</small><b>@Elapsed</b></span>
+                        <span><small>SESSION ID</small><b>@_sessionId</b></span>
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Error" FullWidth="true"
+                               StartIcon="@Icons.Material.Filled.StopCircle" OnClick="EndSessionAsync" Disabled="_busy">
+                        End session
+                    </MudButton>
+                </MudPaper>
+            }
+        </div>
+    </main>
+}
+else
+{
+    <main class="lab-kiosk-shell">
+        <section class="lab-kiosk-brand-panel">
+            <div class="lab-brand lab-brand-large"><img src="/aclc-logo.png" alt="ACLC logo" /><span>ACLC COLLEGE OF MANDAUE<br /><small>SOFTWARE LABORATORY</small></span></div>
+            <div class="lab-kiosk-intro">
+                <MudText Typo="Typo.overline">LABORATORY ACCESS</MudText>
+                <MudText Typo="Typo.h2">Your study session starts here.</MudText>
+                <MudText Typo="Typo.body1">Choose an available computer and enter the voucher code assigned to your student account.</MudText>
+                <div class="lab-kiosk-points"><span><MudIcon Icon="@Icons.Material.Filled.VerifiedUser" /> One-time voucher validation</span><span><MudIcon Icon="@Icons.Material.Filled.AccessTime" /> Session time is recorded</span><span><MudIcon Icon="@Icons.Material.Filled.Logout" /> End your session when finished</span></div>
+            </div>
+        </section>
+        <MudPaper Class="lab-kiosk-form" Elevation="0">
+            <MudText Typo="Typo.h4">Start your session</MudText>
+            <MudText Typo="Typo.body2" Class="lab-kiosk-muted">No student password or authenticator is needed on the lab PC.</MudText>
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <MudAlert Severity="@_severity" Variant="Variant.Outlined" Class="mt-5">@_message</MudAlert>
+            }
+            <MudSelect T="int" @bind-Value="_pcId" Label="Available computer" Variant="Variant.Outlined" Class="mt-5" Disabled="_busy || _pcs.Count == 0">
+                @foreach (var pc in _pcs.Where(p => p.PCStatus == "Available"))
+                {
+                    <MudSelectItem T="int" Value="@pc.PCID">@pc.RoomName · @pc.PCName</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField @bind-Value="_voucher" Label="Voucher code" Placeholder="LMS-XXXX-XXXX-XXXX" Variant="Variant.Outlined" Class="mt-4" Disabled="_busy" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" Class="mt-5" Disabled="@(_busy || _pcId <= 0 || string.IsNullOrWhiteSpace(_voucher))" OnClick="StartSessionAsync">
+                @if (_busy) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" /> }
+                Validate voucher and continue
+            </MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Default" FullWidth="true" Class="mt-2" Disabled="_busy" OnClick="LoadPCsAsync">Refresh available computers</MudButton>
+            <div class="lab-kiosk-note"><MudIcon Icon="@Icons.Material.Outlined.Lock" /> A voucher can only be used once. Keep your code private.</div>
+        </MudPaper>
+    </main>
+}
+
+@code {
+    private const string SessionIdKey = "lms_kiosk_session_id";
+    private const string SessionKeyKey = "lms_kiosk_session_key";
+    private const string PcNameKey = "lms_kiosk_pc_name";
+    private const string RoomNameKey = "lms_kiosk_room_name";
+    private const string TimeInKey = "lms_kiosk_time_in";
+    private List<KioskPc> _pcs = new();
+    private int _pcId;
+    private int _sessionId;
+    private string _voucher = "";
+    private string _sessionKey = "";
+    private string _pcName = "";
+    private string _roomName = "";
+    private string _message = "";
+    private DateTime _timeIn = DateTime.Now;
+    private Severity _severity = Severity.Info;
+    private bool _active;
+    private bool _sessionDetailsExpanded;
+    private bool _busy;
+    private DateTime _clockNow = DateTime.Now;
+    private System.Threading.Timer? _timer;
+    private string Elapsed => (DateTime.Now - _timeIn).ToString(@"hh\:mm\:ss");
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var savedId = await JS.InvokeAsync<string?>("sessionStorage.getItem", SessionIdKey);
+            var savedKey = await JS.InvokeAsync<string?>("sessionStorage.getItem", SessionKeyKey);
+            if (int.TryParse(savedId, out _sessionId) && _sessionId > 0 && !string.IsNullOrWhiteSpace(savedKey))
+            {
+                _sessionKey = savedKey;
+                _pcName = await ReadStorage(PcNameKey);
+                _roomName = await ReadStorage(RoomNameKey);
+                var time = await ReadStorage(TimeInKey);
+                if (DateTime.TryParse(time, out var parsed)) _timeIn = parsed;
+                _active = true;
+                StartTimer();
+                return;
+            }
+            await LoadPCsAsync();
+        }
+        catch { await LoadPCsAsync(); }
+    }
+
+    private async Task LoadPCsAsync()
+    {
+        try
+        {
+            using var response = await Http.GetAsync("api/kiosk/pcs");
+            if (!response.IsSuccessStatusCode) { SetMessage("Computers could not be loaded. Ask the laboratory staff to check the system.", Severity.Error); return; }
+            _pcs = await response.Content.ReadFromJsonAsync<List<KioskPc>>(new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? new();
+            if (!_pcs.Any(p => p.PCID == _pcId && p.PCStatus == "Available"))
+                _pcId = _pcs.FirstOrDefault(p => p.PCStatus == "Available")?.PCID ?? 0;
+            if (_pcs.All(p => p.PCStatus != "Available")) SetMessage("No computers are available right now. Please ask the laboratory staff.", Severity.Warning);
+        }
+        catch (Exception ex) { SetMessage($"Could not contact the laboratory system: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task StartSessionAsync()
+    {
+        _busy = true;
+        _message = "";
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("api/kiosk/time-in", new { pcID = _pcId, voucherCode = _voucher.Trim() });
+            if (!response.IsSuccessStatusCode)
+            {
+                SetMessage((await response.Content.ReadAsStringAsync()).Trim('"'), Severity.Error);
+                await LoadPCsAsync();
+                return;
+            }
+
+            using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var root = json.RootElement;
+            _sessionId = root.GetProperty("sessionID").GetInt32();
+            _sessionKey = root.GetProperty("sessionKey").GetString() ?? "";
+            _pcName = root.GetProperty("pcName").GetString() ?? "Lab computer";
+            _roomName = root.GetProperty("roomName").GetString() ?? "Laboratory";
+            _timeIn = DateTime.TryParse(root.GetProperty("timeIn").GetString(), out var parsed) ? parsed : DateTime.Now;
+            await JS.InvokeVoidAsync("sessionStorage.setItem", SessionIdKey, _sessionId.ToString());
+            await JS.InvokeVoidAsync("sessionStorage.setItem", SessionKeyKey, _sessionKey);
+            await JS.InvokeVoidAsync("sessionStorage.setItem", PcNameKey, _pcName);
+            await JS.InvokeVoidAsync("sessionStorage.setItem", RoomNameKey, _roomName);
+            await JS.InvokeVoidAsync("sessionStorage.setItem", TimeInKey, _timeIn.ToString("O"));
+            _voucher = "";
+            _active = true;
+            _sessionDetailsExpanded = false;
+            StartTimer();
+        }
+        catch (Exception ex) { SetMessage($"Could not start the session: {ex.Message}", Severity.Error); }
+        finally { _busy = false; }
+    }
+
+    private async Task EndSessionAsync()
+    {
+        _busy = true;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("api/kiosk/time-out", new { sessionID = _sessionId, sessionKey = _sessionKey });
+            if (!response.IsSuccessStatusCode)
+            {
+                SetMessage("The session could not be ended. Keep this page open and ask the laboratory staff for help.", Severity.Error);
+                return;
+            }
+            await ClearSessionAsync();
+            await LoadPCsAsync();
+            SetMessage("Your time-out has been recorded. You are safely signed out.", Severity.Success);
+        }
+        catch (Exception ex) { SetMessage($"Could not contact the API to end this session: {ex.Message}", Severity.Error); }
+        finally { _busy = false; }
+    }
+
+    private void StartTimer()
+    {
+        _timer?.Dispose();
+        _timer = new System.Threading.Timer(_ => _ = InvokeAsync(() => { _clockNow = DateTime.Now; StateHasChanged(); }), null, 0, 1000);
+    }
+
+    private void ToggleSessionDetails() => _sessionDetailsExpanded = !_sessionDetailsExpanded;
+
+    private async Task<string> ReadStorage(string key) => await JS.InvokeAsync<string?>("sessionStorage.getItem", key) ?? "";
+    private void SetMessage(string message, Severity severity) { _message = message; _severity = severity; }
+    private async Task ClearSessionAsync()
+    {
+        _timer?.Dispose();
+        _active = false;
+        foreach (var key in new[] { SessionIdKey, SessionKeyKey, PcNameKey, RoomNameKey, TimeInKey })
+            await JS.InvokeVoidAsync("sessionStorage.removeItem", key);
+        _sessionId = 0;
+        _sessionKey = "";
+        _pcName = "";
+        _roomName = "";
+    }
+    public void Dispose() => _timer?.Dispose();
+
+    private sealed class KioskPc
+    {
+        public int PCID { get; set; }
+        public string PCName { get; set; } = "";
+        public string RoomName { get; set; } = "";
+        public string PCStatus { get; set; } = "";
+    }
+}
