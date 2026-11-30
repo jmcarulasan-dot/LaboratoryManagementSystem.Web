@@ -21,6 +21,16 @@
     <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Dense="true" ShowCloseIcon="true" CloseIconClicked="@(() => _error = null)" Class="mb-4">@_error</MudAlert>
 }
 
+@if (_pendingCount > 0)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-4">
+        <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.body2">@_pendingCount student registration(s) waiting for your approval.</MudText>
+            <MudLink Typo="Typo.body2" Color="Color.Primary" OnClick="ShowPending">Review</MudLink>
+        </MudStack>
+    </MudAlert>
+}
+
 <MudTabs Elevation="0" Rounded="true" PanelClass="pt-4" @bind-ActivePanelIndex="_activeTab">
 
     @* ===================== STUDENTS ===================== *@
@@ -78,20 +88,34 @@
                     <MudTd Style="@_center" DataLabel="Registered">@GetRegisteredDate(context)</MudTd>
                     <MudTd Style="@_center">
                         <MudStack Row="true" Spacing="1" Justify="Justify.Center" AlignItems="AlignItems.Center" Wrap="Wrap.NoWrap">
-                            <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => OpenStudentDialog(context))">Edit</MudLink>
-                            <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
-                            <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => ResetPassword(context))">Reset Password</MudLink>
-                            <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
-                            @if (IsSuspended(context))
+                            @if (IsPendingApproval(context))
                             {
-                                <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => SetSuspension(context, false))">Unsuspend</MudLink>
+                                <MudLink Typo="Typo.caption" Color="Color.Success" Underline="Underline.None" OnClick="@(() => ApproveStudent(context))"><b>Approve</b></MudLink>
+                                <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                                <MudLink Typo="Typo.caption" Color="Color.Error" Underline="Underline.None" OnClick="@(() => RejectStudent(context))">Reject</MudLink>
+                                <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                                <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => OpenStudentDialog(context))">Edit</MudLink>
                             }
                             else
                             {
-                                <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => SetSuspension(context, true))">Suspend</MudLink>
+                                <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => OpenStudentDialog(context))">Edit</MudLink>
+                                <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                                <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => ResetPassword(context))">Reset Password</MudLink>
+                                <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
+                                @if (IsSuspended(context))
+                                {
+                                    <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => SetSuspension(context, false))">Unsuspend</MudLink>
+                                }
+                                else
+                                {
+                                    <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => SetSuspension(context, true))">Suspend</MudLink>
+                                }
                             }
                             <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" Color="Color.Primary" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-                                <MudMenuItem Icon="@Icons.Material.Outlined.Security" OnClick="@(() => ResetMFA(context))">Reset MFA</MudMenuItem>
+                                @if (!IsPendingApproval(context))
+                                {
+                                    <MudMenuItem Icon="@Icons.Material.Outlined.Security" OnClick="@(() => ResetMFA(context))">Reset MFA</MudMenuItem>
+                                }
                                 <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="@(() => DeleteStudent(context))">Delete</MudMenuItem>
                             </MudMenu>
                         </MudStack>
@@ -161,6 +185,62 @@
             <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="pa-3">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">@($"Showing {adminFirst}-{adminLast} of {admins.Count} entries")</MudText>
                 <MudPagination Count="adminPages" @bind-Selected="_adminPage" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" />
+            </MudStack>
+        </MudPaper>
+    </MudTabPanel>
+
+    @* ===================== PENDING APPROVAL ===================== *@
+    <MudTabPanel Text="@($"Pending Approval ({_pendingCount})")">
+        @{
+            var pendingList = _filteredPending.ToList();
+            var pendingPages = Math.Max(1, (int)Math.Ceiling(pendingList.Count / (double)PageSize));
+            var pendingRows = pendingList.Skip((_pendingPage - 1) * PageSize).Take(PageSize).ToList();
+            var pendingFirst = pendingList.Count == 0 ? 0 : (_pendingPage - 1) * PageSize + 1;
+            var pendingLast = Math.Min(_pendingPage * PageSize, pendingList.Count);
+        }
+
+        <MudGrid Spacing="2" Class="mb-3">
+            <MudItem xs="12" md="5">
+                <MudTextField @bind-Value="PendingSearch" Immediate="true" Placeholder="Search by name or Student ID..."
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+
+        <MudPaper Outlined="true" Class="rounded-lg overflow-hidden">
+            <MudTable Items="pendingRows" Dense="true" Hover="true" Elevation="0" Loading="_studentsLoading" LoadingProgressColor="Color.Primary">
+                <HeaderContent>
+                    <MudTh Style="@_thStyle">STUDENT NO.</MudTh>
+                    <MudTh Style="@_thStyle">NAME</MudTh>
+                    <MudTh Style="@_thStyle">COURSE/YEAR</MudTh>
+                    <MudTh Style="@_thStyle">EMAIL</MudTh>
+                    <MudTh Style="@_thStyle">REGISTERED</MudTh>
+                    <MudTh Style="@_thStyle">ACTIONS</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd Style="@_center" DataLabel="Student No.">@GetStudentNo(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Name">@GetStudentName(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Course/Year">@GetCourseSection(context)</MudTd>
+                    <MudTd Style="@_center" DataLabel="Email">@Read(context, "email", "Email")</MudTd>
+                    <MudTd Style="@_center" DataLabel="Registered">@GetRegisteredDate(context)</MudTd>
+                    <MudTd Style="@_center">
+                        <MudStack Row="true" Spacing="1" Justify="Justify.Center" AlignItems="AlignItems.Center" Wrap="Wrap.NoWrap">
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" Disabled="_approvalBusy"
+                                       StartIcon="@Icons.Material.Filled.Check" OnClick="@(() => ApproveStudent(context))">Approve</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="_approvalBusy"
+                                       StartIcon="@Icons.Material.Filled.Close" OnClick="@(() => RejectStudent(context))">Reject</MudButton>
+                        </MudStack>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No pending registrations.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+
+            <MudDivider />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="pa-3">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@($"Showing {pendingFirst}-{pendingLast} of {pendingList.Count} entries")</MudText>
+                <MudPagination Count="pendingPages" @bind-Selected="_pendingPage" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" />
             </MudStack>
         </MudPaper>
     </MudTabPanel>
@@ -278,6 +358,16 @@
     private int _studentPage = 1;
     private bool _studentsLoading = true;
     private int _studentsCount => _students.Count;
+    // Pending approval state (uses the /pending endpoint, falls back to flagged rows in the students list)
+    private List<JsonElement> _pendingList => _pendingStudents.Count > 0
+        ? _pendingStudents
+        : _students.Where(s => IsPendingApproval(s)).ToList();
+    private int _pendingCount => _pendingList.Count;
+    private string _pendingSearch = "";
+    private string PendingSearch { get => _pendingSearch; set { _pendingSearch = value; _pendingPage = 1; } }
+    private int _pendingPage = 1;
+    private IEnumerable<JsonElement> _filteredPending => _pendingList
+        .Where(s => string.IsNullOrWhiteSpace(_pendingSearch) || s.ToString().Contains(_pendingSearch, StringComparison.OrdinalIgnoreCase));
     private IEnumerable<JsonElement> _filteredStudents => _students
         .Where(s => string.IsNullOrWhiteSpace(_studentSearch) || s.ToString().Contains(_studentSearch, StringComparison.OrdinalIgnoreCase))
         .Where(s => string.IsNullOrWhiteSpace(_studentStatusFilter) || GetStudentStatus(s).Equals(_studentStatusFilter, StringComparison.OrdinalIgnoreCase))
@@ -321,6 +411,7 @@
 
     private int _activeTab = 0;
     private string? _error;
+    private bool _approvalBusy;
 
     protected override async Task OnInitializedAsync()
     {
@@ -351,6 +442,58 @@
         }
         catch (Exception ex) { _error = $"Failed to load admins: {ex.Message}"; }
         finally { _adminsLoading = false; }
+    }
+
+    // Pending approval
+    private void ShowPending()
+    {
+        _activeTab = 2;
+    }
+
+    private async Task ApproveStudent(JsonElement row)
+    {
+        var studentNo = Read(row, "studentNo", "StudentNo");
+        if (string.IsNullOrWhiteSpace(studentNo) || studentNo == "—" || _approvalBusy) return;
+        var name = Read(row, "fullName", "FullName");
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Approve registration of {name} ({studentNo})? They will be able to sign in.");
+        if (!confirmed) return;
+
+        _approvalBusy = true;
+        try
+        {
+            using var response = await Api.SendAsync(HttpMethod.Put, $"api/admin/students/{Uri.EscapeDataString(studentNo)}/approve");
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{name} has been approved.", Severity.Success);
+                await LoadStudents();
+            }
+            else Snackbar.Add(await ReadError(response), Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Could not approve student: {ex.Message}", Severity.Error); }
+        finally { _approvalBusy = false; }
+    }
+
+    private async Task RejectStudent(JsonElement row)
+    {
+        var studentNo = Read(row, "studentNo", "StudentNo");
+        if (string.IsNullOrWhiteSpace(studentNo) || studentNo == "—" || _approvalBusy) return;
+        var name = Read(row, "fullName", "FullName");
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Reject registration of {name} ({studentNo})? This cannot be undone.");
+        if (!confirmed) return;
+
+        _approvalBusy = true;
+        try
+        {
+            using var response = await Api.SendAsync(HttpMethod.Put, $"api/admin/students/{Uri.EscapeDataString(studentNo)}/reject");
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{name}'s registration was rejected.", Severity.Success);
+                await LoadStudents();
+            }
+            else Snackbar.Add(await ReadError(response), Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Could not reject student: {ex.Message}", Severity.Error); }
+        finally { _approvalBusy = false; }
     }
 
     // Student dialog
@@ -487,7 +630,7 @@
         if (string.IsNullOrWhiteSpace(studentNo) || studentNo == "—") return;
         try
         {
-            var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/admin/students/{Uri.EscapeDataString(studentNo)}/{ (suspend ? "suspend" : "unsuspend") }");
+            var ok = await Api.SendSuccessAsync(HttpMethod.Put, $"api/admin/students/{Uri.EscapeDataString(studentNo)}/{(suspend ? "suspend" : "unsuspend")}");
             if (ok) { Snackbar.Add(suspend ? "Student suspended." : "Student unsuspended.", Severity.Success); await LoadStudents(); }
             else Snackbar.Add("Action failed.", Severity.Error);
         }
