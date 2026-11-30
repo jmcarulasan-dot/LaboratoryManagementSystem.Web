@@ -5,341 +5,141 @@
 @inject LaboratoryManagementSystem.Web.Services.ApiClient Api
 @inject ISnackbar Snackbar
 
-@{
-    var all = _rows.ToList();
-    var pageCount = Math.Max(1, (int)Math.Ceiling(all.Count / (double)PageSize));
-    var pageRows = all.Skip((_page - 1) * PageSize).Take(PageSize).ToList();
-    var first = all.Count == 0 ? 0 : (_page - 1) * PageSize + 1;
-    var last = Math.Min(_page * PageSize, all.Count);
-    var distributable = DistributableVouchers;
-}
-
 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3" Class="mb-4">
     <div>
-        <MudText Typo="Typo.h6">Vouchers</MudText>
-        <MudText Typo="Typo.caption" Color="Color.Secondary">Generate access codes and review their status.</MudText>
+        <MudText Typo="Typo.h6">Voucher stock</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Students claim one private code in the mobile app. Codes are never listed here.</MudText>
     </div>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenGenerateDialog">Generate Vouchers</MudButton>
+    <MudStack Row="true" Spacing="2">
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="Load">Refresh</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenGenerate">Generate stock</MudButton>
+    </MudStack>
 </MudStack>
 
 @if (!string.IsNullOrWhiteSpace(_error))
 {
-    <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Dense="true" ShowCloseIcon="true" CloseIconClicked="@(() => _error = null)" Class="mb-4">@_error</MudAlert>
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">@_error</MudAlert>
 }
 
-@* ===================== NEWLY GENERATED CODES ===================== *@
-@if (_generated.Count > 0)
+<MudGrid Class="mb-3">
+    <MudItem xs="6" sm="4" md="2"><MudPaper Outlined="true" Class="pa-4"><MudText Typo="Typo.caption">Available</MudText><MudText Typo="Typo.h5" Color="@(_summary.Available <= 200 ? Color.Warning : Color.Success)">@_summary.Available</MudText></MudPaper></MudItem>
+    <MudItem xs="6" sm="4" md="2"><MudPaper Outlined="true" Class="pa-4"><MudText Typo="Typo.caption">Assigned</MudText><MudText Typo="Typo.h5">@_summary.Assigned</MudText></MudPaper></MudItem>
+    <MudItem xs="6" sm="4" md="2"><MudPaper Outlined="true" Class="pa-4"><MudText Typo="Typo.caption">Used</MudText><MudText Typo="Typo.h5">@_summary.Used</MudText></MudPaper></MudItem>
+    <MudItem xs="6" sm="4" md="2"><MudPaper Outlined="true" Class="pa-4"><MudText Typo="Typo.caption">Expired</MudText><MudText Typo="Typo.h5">@_summary.Expired</MudText></MudPaper></MudItem>
+    <MudItem xs="6" sm="4" md="2"><MudPaper Outlined="true" Class="pa-4"><MudText Typo="Typo.caption">Cancelled</MudText><MudText Typo="Typo.h5">@_summary.Cancelled</MudText></MudPaper></MudItem>
+</MudGrid>
+
+@if (_summary.Available <= 200)
 {
-    <MudPaper Outlined="true" Class="pa-4 mb-4 rounded-lg">
-        <MudText Typo="Typo.subtitle1"><b>New Voucher Codes</b></MudText>
-        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-3">These codes are not sent automatically. Give one code to each student for use at a lab PC.</MudText>
-
-        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="mb-3">
-            @foreach (var voucher in _generated)
-            {
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary">@Read(voucher, "voucherCode", "VoucherCode")</MudChip>
-            }
-        </MudStack>
-
-        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ContentCopy" OnClick="CopyGeneratedBatch">Copy Batch</MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Print" OnClick="@(() => PrintCodes(_generated))">Print Slips</MudButton>
-            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="@(() => _generated.Clear())">Hide Codes</MudButton>
-        </MudStack>
-    </MudPaper>
+    <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined" Class="mb-3">Voucher stock is running low. Generate another batch before it runs out.</MudAlert>
 }
 
-@* ===================== RECORDS ===================== *@
-<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3" Class="mb-3">
-    <div>
-        <MudText Typo="Typo.subtitle1"><b>Voucher Records</b></MudText>
-        <MudText Typo="Typo.caption" Color="Color.Secondary">@($"{all.Count} record(s) · {distributable.Count} ready to distribute")</MudText>
-    </div>
-    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ContentCopy" Disabled="@(distributable.Count == 0)" OnClick="CopyAvailable">Copy Active Codes</MudButton>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Print" Disabled="@(distributable.Count == 0)" OnClick="@(() => PrintCodes(distributable))">Print Slips</MudButton>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Download" Disabled="@(distributable.Count == 0)" OnClick="DownloadAvailable">Download CSV</MudButton>
-        <MudButton Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="LoadVouchers">Refresh</MudButton>
-    </MudStack>
-</MudStack>
-
-<MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-    Give one active code to one student. They enter it on the lab PC lock screen; each code works once.
+<MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined" Class="mb-3">
+    Generate a reserve batch, such as 1,000 codes. The app assigns one code when a student requests it; it is marked used only after a successful lab time-in.
 </MudAlert>
 
 <MudPaper Outlined="true" Class="rounded-lg overflow-hidden">
-    <MudTable Items="pageRows" Dense="true" Hover="true" Elevation="0" Loading="_loading" LoadingProgressColor="Color.Primary">
+    <MudTable Items="_rows" Dense="true" Hover="true" Elevation="0" Loading="_loading" RowsPerPage="10">
         <HeaderContent>
-            <MudTh Style="@_thStyle">CODE</MudTh>
-            <MudTh Style="@_thStyle">STUDENT NO.</MudTh>
-            <MudTh Style="@_thStyle">STUDENT NAME</MudTh>
-            <MudTh Style="@_thStyle">STATUS</MudTh>
-            <MudTh Style="@_thStyle">CREATED</MudTh>
-            <MudTh Style="@_thStyle">EXPIRES</MudTh>
-            <MudTh Style="@_thStyle">USED</MudTh>
-            <MudTh Style="@_thStyle">ACTIONS</MudTh>
+            <MudTh>VOUCHER</MudTh><MudTh>STUDENT NO.</MudTh><MudTh>STUDENT NAME</MudTh><MudTh>STATUS</MudTh><MudTh>CREATED</MudTh><MudTh>EXPIRES</MudTh><MudTh>USED</MudTh><MudTh>ACTION</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd Style="@_center" DataLabel="Code"><b>@Read(context, "VoucherCode", "voucherCode")</b></MudTd>
-            <MudTd Style="@_center" DataLabel="Student No.">@Read(context, "StudentNo", "studentNo")</MudTd>
-            <MudTd Style="@_center" DataLabel="Student Name">@Read(context, "StudentName", "studentName")</MudTd>
-            <MudTd Style="@_center" DataLabel="Status">
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@GetStatusColor(context)" Icon="@Icons.Material.Filled.Circle">@Read(context, "Status", "status")</MudChip>
-            </MudTd>
-            <MudTd Style="@_center" DataLabel="Created">@FormatDate(Read(context, "CreatedAt", "createdAt"), "—")</MudTd>
-            <MudTd Style="@_center" DataLabel="Expires">@FormatDate(Read(context, "ExpiresAt", "expiresAt"), "No expiry")</MudTd>
-            <MudTd Style="@_center" DataLabel="Used">@FormatDate(Read(context, "UsedAt", "usedAt"), "—")</MudTd>
-            <MudTd Style="@_center">
-                @if (CanDistribute(context))
+            <MudTd DataLabel="Voucher">@((Read(context, "StudentID", "studentID") is "—" or "" or "0") ? "Reserved code" : "Student code")</MudTd>
+            <MudTd DataLabel="Student No.">@Read(context, "StudentNo", "studentNo")</MudTd>
+            <MudTd DataLabel="Student Name">@Read(context, "StudentName", "studentName")</MudTd>
+            <MudTd DataLabel="Status"><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="StatusColor(context)">@Read(context, "Status", "status")</MudChip></MudTd>
+            <MudTd DataLabel="Created">@Date(Read(context, "CreatedAt", "createdAt"), "—")</MudTd>
+            <MudTd DataLabel="Expires">@Date(Read(context, "ExpiresAt", "expiresAt"), "No expiry")</MudTd>
+            <MudTd DataLabel="Used">@Date(Read(context, "UsedAt", "usedAt"), "—")</MudTd>
+            <MudTd DataLabel="Action">
+                @if (IsAvailable(context))
                 {
-                    <MudStack Row="true" Spacing="1" Justify="Justify.Center" AlignItems="AlignItems.Center" Wrap="Wrap.NoWrap">
-                        <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => CopyCode(context))">Copy</MudLink>
-                        <MudText Typo="Typo.caption" Color="Color.Primary">·</MudText>
-                        <MudLink Typo="Typo.caption" Color="Color.Primary" Underline="Underline.None" OnClick="@(() => CancelVoucher(context))">Cancel</MudLink>
-                    </MudStack>
+                    <MudLink Color="Color.Error" Underline="Underline.None" OnClick="@(() => Cancel(context))">Cancel</MudLink>
                 }
-                else
-                {
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">—</MudText>
-                }
+                else { <MudText Typo="Typo.caption">—</MudText> }
             </MudTd>
         </RowTemplate>
-        <NoRecordsContent>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No vouchers are in the database yet.</MudText>
-        </NoRecordsContent>
+        <NoRecordsContent><MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">No voucher records yet. Generate stock to get started.</MudText></NoRecordsContent>
+        <PagerContent><MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" /></PagerContent>
     </MudTable>
-
-    <MudDivider />
-    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="pa-3">
-        <MudText Typo="Typo.caption" Color="Color.Secondary">@($"Showing {first}-{last} of {all.Count} entries")</MudText>
-        <MudPagination Count="pageCount" @bind-Selected="_page" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" />
-    </MudStack>
 </MudPaper>
 
-@* ===================== GENERATE DIALOG ===================== *@
-<MudDialog @bind-Visible="_generateDialogOpen" Options="_dialogOptions">
-    <TitleContent>
-        <MudText Typo="Typo.h6">Generate Vouchers</MudText>
-    </TitleContent>
+<MudDialog @bind-Visible="_dialogOpen" Options="_dialogOptions">
+    <TitleContent><MudText Typo="Typo.h6">Generate voucher stock</MudText></TitleContent>
     <DialogContent>
-        <MudGrid>
-            <MudItem xs="12" sm="6">
-                <MudNumericField T="int" @bind-Value="_quantity" Label="Quantity" Min="1" Max="500" Variant="Variant.Outlined" HelperText="1 to 500" />
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudDatePicker @bind-Date="_expiresAt" Label="Expiration date (optional)" Variant="Variant.Outlined"
-                               MinDate="@DateTime.Today.AddDays(1)" Clearable="true" />
-            </MudItem>
-        </MudGrid>
+        <MudNumericField T="int" @bind-Value="_quantity" Label="Number of codes" Min="1" Max="10000" Variant="Variant.Outlined" HelperText="Generate 1 to 10,000 private codes. Students receive them one at a time in the app." />
+        <MudDatePicker @bind-Date="_expiresAt" Label="Expiration date (optional)" Variant="Variant.Outlined" MinDate="@DateTime.Today.AddDays(1)" Clearable="true" Class="mt-3" />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CloseGenerateDialog">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_saving" OnClick="Generate">
-            @(_saving ? "Generating..." : "Generate")
-        </MudButton>
+        <MudButton OnClick="CloseDialog">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_saving" OnClick="Generate">@(_saving ? "Generating…" : "Generate stock")</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
-    private const int PageSize = 10;
-    private const string _thStyle = "background-color: var(--mud-palette-primary-hover); color: var(--mud-palette-primary); font-weight: 600; text-align: center;";
-    private const string _center = "text-align: center;";
+    private sealed class VoucherSummary { public int Available { get; set; } public int Assigned { get; set; } public int Used { get; set; } public int Expired { get; set; } public int Cancelled { get; set; } }
     private readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
-
-    private IReadOnlyCollection<JsonElement> _rows = Array.Empty<JsonElement>();
-    private List<JsonElement> _generated = new();
-    private IReadOnlyList<JsonElement> DistributableVouchers => _rows.Where(CanDistribute).ToArray();
-    private int _page = 1;
-    private bool _loading = true;
-    private bool _saving;
+    private List<JsonElement> _rows = new();
+    private VoucherSummary _summary = new();
+    private bool _loading = true, _saving, _dialogOpen;
     private string? _error;
-    private int _quantity = 10;
+    private int _quantity = 1000;
     private DateTime? _expiresAt;
 
-    // Dialog state
-    private bool _generateDialogOpen;
+    protected override async Task OnInitializedAsync() => await Load();
 
-    protected override async Task OnInitializedAsync() => await LoadVouchers();
-
-    private async Task LoadVouchers()
+    private async Task Load()
     {
-        _loading = true;
-        _error = null;
+        _loading = true; _error = null;
         try
         {
-            var result = await Api.GetAsync<JsonElement>("api/admin/vouchers");
-            if (result.ValueKind != JsonValueKind.Array)
-                _error = "Vouchers could not be loaded. Check your admin session and API/database connection.";
-            else
-            {
-                _rows = result.EnumerateArray().ToArray();
-                _page = 1;
-            }
+            var results = await Task.WhenAll(
+                Api.GetAsync<JsonElement>("api/admin/vouchers"),
+                Api.GetAsync<JsonElement>("api/admin/vouchers/summary"));
+            _rows = results[0].ValueKind == JsonValueKind.Array ? results[0].EnumerateArray().ToList() : new();
+            _summary = JsonSerializer.Deserialize<VoucherSummary>(results[1].GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
         }
-        catch (Exception ex) { _error = $"Unable to connect to the LMS API: {ex.Message}"; }
+        catch (Exception ex) { _error = $"Could not load voucher stock: {ex.Message}"; }
         finally { _loading = false; }
     }
 
-    private void OpenGenerateDialog()
-    {
-        _quantity = 10;
-        _expiresAt = null;
-        _generateDialogOpen = true;
-    }
-
-    private void CloseGenerateDialog() => _generateDialogOpen = false;
+    private void OpenGenerate() { _quantity = 1000; _expiresAt = null; _dialogOpen = true; }
+    private void CloseDialog() => _dialogOpen = false;
 
     private async Task Generate()
     {
-        if (_quantity < 1 || _quantity > 500) { Snackbar.Add("Choose a quantity from 1 to 500.", Severity.Warning); return; }
-        if (_expiresAt.HasValue && _expiresAt.Value.Date <= DateTime.Today)
-        {
-            Snackbar.Add("Expiration date must be in the future.", Severity.Warning);
-            return;
-        }
-
+        if (_quantity is < 1 or > 10000) { Snackbar.Add("Choose between 1 and 10,000 codes.", Severity.Warning); return; }
+        if (_expiresAt.HasValue && _expiresAt.Value.Date <= DateTime.Today) { Snackbar.Add("Expiration must be a future date.", Severity.Warning); return; }
         _saving = true;
-        _error = null;
         try
         {
-            using var response = await Api.SendAsync(HttpMethod.Post, "api/admin/vouchers", new
-            {
-                quantity = _quantity,
-                expiresAt = _expiresAt?.Date
-            });
-            if (!response.IsSuccessStatusCode)
-            {
-                var body = await response.Content.ReadAsStringAsync();
-                Snackbar.Add(string.IsNullOrWhiteSpace(body) ? "Voucher generation failed." : body.Trim('"'), Severity.Error);
-                return;
-            }
-
-            _generated = await response.Content.ReadFromJsonAsync<List<JsonElement>>() ?? new();
-            Snackbar.Add($"{_generated.Count} voucher(s) generated.", Severity.Success);
-            CloseGenerateDialog();
-            await LoadVouchers();
+            using var response = await Api.SendAsync(HttpMethod.Post, "api/admin/vouchers", new { quantity = _quantity, expiresAt = _expiresAt?.Date });
+            if (!response.IsSuccessStatusCode) { Snackbar.Add((await response.Content.ReadAsStringAsync()).Trim('"'), Severity.Error); return; }
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var count = result.TryGetProperty("generatedCount", out var generated) ? generated.GetInt32() : _quantity;
+            Snackbar.Add($"Added {count:N0} codes to reserved stock. Students can claim them in the app.", Severity.Success);
+            CloseDialog(); await Load();
         }
-        catch (Exception ex) { Snackbar.Add($"Voucher generation failed: {ex.Message}", Severity.Error); }
+        catch (Exception ex) { Snackbar.Add($"Generation failed: {ex.Message}", Severity.Error); }
         finally { _saving = false; }
     }
 
-    private async Task CancelVoucher(JsonElement row)
+    private async Task Cancel(JsonElement row)
     {
         if (!int.TryParse(Read(row, "VoucherID", "voucherID"), out var id) || id <= 0) return;
-        var code = Read(row, "VoucherCode", "voucherCode");
-        if (!await JS.InvokeAsync<bool>("confirm", "Cancel unused voucher " + code + "? It will be retained as a cancelled record.")) return;
-
+        if (!await JS.InvokeAsync<bool>("confirm", "Cancel this unused code in the reserve stock?")) return;
         try
         {
-            using var response = await Api.SendAsync(HttpMethod.Put, "api/admin/vouchers/" + id + "/cancel");
-            if (response.IsSuccessStatusCode)
-            {
-                Snackbar.Add("Unused voucher cancelled. Its record was retained.", Severity.Success);
-                await LoadVouchers();
-            }
-            else
-            {
-                var detail = await response.Content.ReadAsStringAsync();
-                Snackbar.Add(string.IsNullOrWhiteSpace(detail) ? "Voucher could not be cancelled." : detail.Trim('"'), Severity.Error);
-            }
+            using var response = await Api.SendAsync(HttpMethod.Put, $"api/admin/vouchers/{id}/cancel");
+            if (response.IsSuccessStatusCode) { Snackbar.Add("Unused code cancelled.", Severity.Success); await Load(); }
+            else Snackbar.Add((await response.Content.ReadAsStringAsync()).Trim('"'), Severity.Error);
         }
-        catch (Exception ex) { Snackbar.Add("Voucher cancellation failed: " + ex.Message, Severity.Error); }
+        catch (Exception ex) { Snackbar.Add($"Cancellation failed: {ex.Message}", Severity.Error); }
     }
 
-    private static bool CanDistribute(JsonElement row) =>
-        Read(row, "Status", "status").Equals("Active", StringComparison.OrdinalIgnoreCase) &&
-        (Read(row, "StudentID", "studentID") is "—" or "" or "0") &&
-        (Read(row, "UsedAt", "usedAt") is "—" or "");
-
-    private static Color GetStatusColor(JsonElement row) => Read(row, "Status", "status") switch
-    {
-        "Active" => Color.Success,
-        "Used" => Color.Info,
-        "Cancelled" => Color.Error,
-        "Expired" => Color.Warning,
-        _ => Color.Default
-    };
-
-    private async Task CopyGeneratedBatch() => await CopyCodes(_generated, "New batch");
-    private async Task CopyAvailable() => await CopyCodes(DistributableVouchers, "Active vouchers");
-
-    private async Task CopyCode(JsonElement voucher)
-    {
-        if (!CanDistribute(voucher)) return;
-        await CopyCodes(new[] { voucher }, "Voucher");
-    }
-
-    private async Task CopyCodes(IEnumerable<JsonElement> vouchers, string label)
-    {
-        var codes = vouchers.Select(v => Read(v, "VoucherCode", "voucherCode"))
-            .Where(code => code != "—" && !string.IsNullOrWhiteSpace(code))
-            .ToArray();
-        if (codes.Length == 0)
-        {
-            Snackbar.Add("There are no active unused voucher codes to copy.", Severity.Info);
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("lmsVouchers.copyText", string.Join(Environment.NewLine, codes));
-            Snackbar.Add($"Copied {codes.Length} {label.ToLowerInvariant()} code(s).", Severity.Success);
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add("Could not copy voucher codes: " + ex.Message, Severity.Error);
-        }
-    }
-
-    private async Task PrintCodes(IEnumerable<JsonElement> vouchers)
-    {
-        var slips = vouchers.Where(CanDistribute).Select(v => new
-        {
-            code = Read(v, "VoucherCode", "voucherCode"),
-            expiresAt = FormatDate(Read(v, "ExpiresAt", "expiresAt"), "No expiry")
-        }).ToArray();
-        if (slips.Length == 0)
-        {
-            Snackbar.Add("There are no active unused voucher codes to print.", Severity.Info);
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("lmsVouchers.printSlips", slips);
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add("Could not open the voucher print view: " + ex.Message, Severity.Error);
-        }
-    }
-
-    private async Task DownloadAvailable()
-    {
-        var rows = DistributableVouchers.Select(v => new
-        {
-            code = Read(v, "VoucherCode", "voucherCode"),
-            expiresAt = FormatDate(Read(v, "ExpiresAt", "expiresAt"), "No expiry")
-        }).ToArray();
-        if (rows.Length == 0) return;
-
-        try
-        {
-            await JS.InvokeVoidAsync("lmsVouchers.downloadCsv", rows);
-            Snackbar.Add($"Downloaded {rows.Length} active voucher code(s).", Severity.Success);
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add("Could not download voucher codes: " + ex.Message, Severity.Error);
-        }
-    }
-
-    private static string FormatDate(string value, string fallback)
-    {
-        if (value is "—" or "" || !DateTime.TryParse(value, out var date)) return fallback;
-        return date.ToString("MMM d, yyyy");
-    }
-
+    private static bool IsAvailable(JsonElement row) => Read(row, "Status", "status").Equals("Active", StringComparison.OrdinalIgnoreCase) && Read(row, "StudentID", "studentID") is "—" or "" or "0";
+    private static Color StatusColor(JsonElement row) => Read(row, "Status", "status") switch { "Active" => Color.Success, "Used" => Color.Info, "Cancelled" => Color.Error, "Expired" => Color.Warning, _ => Color.Default };
+    private static string Date(string value, string fallback) => value is "—" or "" || !DateTime.TryParse(value, out var date) ? fallback : date.ToString("MMM d, yyyy");
     private static string Read(JsonElement row, params string[] keys)
     {
         if (row.ValueKind != JsonValueKind.Object) return "—";
